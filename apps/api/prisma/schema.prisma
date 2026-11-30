@@ -1,0 +1,10 @@
+// Modelos entram na próxima etapa (seção 4 do documento do MVP).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

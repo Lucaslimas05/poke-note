@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: pokenote-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pokenote
+      POSTGRES_PASSWORD: pokenote
+      POSTGRES_DB: pokenote
+    ports:
+      - '5433:5432' # 5433 no host para não conflitar com um Postgres local
+    volumes:
+      - pokenote-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pokenote -d pokenote']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pokenote-pgdata:

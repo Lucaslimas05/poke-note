@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Se o Metro (apps/mobile) tiver problema com links simbólicos, adicionar:
+# nodeLinker: hoisted
+
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
+
+# Uma versão só do esbuild (tsx e tsup), evitando conflito do binário nativo.
+overrides:
+  esbuild: ^0.28.2
