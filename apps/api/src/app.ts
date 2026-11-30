@@ -31,7 +31,7 @@ export async function buildApp() {
 
   await app.register(cors, {
     origin: env.CORS_ORIGIN === '*' ? true : env.CORS_ORIGIN.split(',').map((o) => o.trim()),
-    exposedHeaders: ['x-renewed-token'], // RN03: renovação deslizante do token
+    exposedHeaders: ['x-renewed-token'], // renovação deslizante do token
   });
   await app.register(sensible);
   await app.register(errorHandler);

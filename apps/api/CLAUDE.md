@@ -36,9 +36,9 @@ pnpm db:studio
 - **Imports:** relativos com extensão `.js` (`./env.js`), padrão NodeNext. O Prisma Client vem de `../generated/prisma/client.js`, nunca de `@prisma/client`.
 - **Validação:** schemas de entrada e saída vêm de `@pokenote/contracts` e são passados em `schema: { body, querystring, params, response }` da rota. Não declarar schemas Zod de contrato dentro da API.
 - **Erros:** em regra de negócio, lançar `new AppError('NOT_FOUND', 'mensagem')`. Nunca montar a resposta de erro à mão: o error-handler formata. Códigos: `VALIDATION_ERROR` 400, `INVALID_CREDENTIALS` 401, `UNAUTHORIZED` 401, `NOT_FOUND` 404, `EMAIL_TAKEN` 409, `INTERNAL` 500.
-- **Isolamento por usuário (RN15):** toda consulta de deck ou partida filtra por `userId`; recurso de outro usuário responde 404, nunca 403.
+- **Isolamento por usuário:** toda consulta de deck ou partida filtra por `userId`; recurso de outro usuário responde 404, nunca 403.
 - **Módulos:** cada módulo exporta um plugin Fastify (`FastifyPluginAsyncZod`) em `routes.ts`, registrado em `app.ts` com prefixo; a lógica e o acesso ao Prisma ficam em `service.ts`.
 - **Variáveis de ambiente:** nova variável entra em `env.ts` (schema Zod) e em `.env.example`. Não usar `process.env` direto fora de `env.ts`.
-- **Resultado da série (RN13/RN14):** sempre calculado na API com `computeSeriesResult` de `contracts` e gravado em `Match.result`; nunca aceito do cliente.
+- **Resultado da série:** sempre calculado na API com `computeSeriesResult` de `contracts` e gravado em `Match.result`; nunca aceito do cliente.
 - **Skills x projeto:** as skills em `.claude/skills/` (`fastify-best-practices`, `prisma-client-api`) servem de referência de framework, mas as escolhas deste projeto prevalecem: Zod via `fastify-type-provider-zod` (não TypeBox), Zod em `env.ts` (não `env-schema`), Prisma (não `@fastify/postgres`), Vitest na fase 2 (não `node:test`), `tsx` em dev e `tsup` no build (não `--experimental-strip-types`).
-- **Auth (RN03):** JWT de 7 dias com `sub` e `tv` (tokenVersion); renovação deslizante pelo header `x-renewed-token` (já exposto no CORS). Sem endpoint de refresh.
+- **Auth:** JWT de 7 dias com `sub` e `tv` (tokenVersion); renovação deslizante pelo header `x-renewed-token` (já exposto no CORS). Sem endpoint de refresh.

@@ -1,6 +1,6 @@
 # pokeNote — Diário de Partidas de TCG
 
-Diário de partidas para jogadores competitivos de TCG: registrar partidas rápido e ver a taxa de vitória por matchup. Projeto de portfólio. A especificação completa do MVP (requisitos RFxx, regras RNxx, telas Txx) está no documento "MVP — Diário de Partidas Pokémon TCG"; cite os códigos nas tarefas e nos commits.
+Diário de partidas para jogadores competitivos de TCG: registrar partidas rápido e ver a taxa de vitória por matchup. Projeto de portfólio. A especificação completa do MVP está no documento "MVP — Diário de Partidas Pokémon TCG" (link em `docs/regra-negocio-mvp.md`).
 
 ## Monorepo (pnpm workspaces)
 
@@ -34,4 +34,5 @@ pnpm format       # prettier --write
 - Prettier: aspas simples, ponto e vírgula, `trailingComma: all`, 100 colunas.
 - Sem testes automatizados na fase 1 (entram na fase 2, com Vitest).
 - Nada de "Pokémon", logos ou imagens oficiais no nome, no ícone ou nos assets do app.
+- Não citar os códigos do documento do MVP (RF01, RN13, T05...) no código, em comentários nem em mensagens de commit: o documento é privado e o código não mostra o que eles significam. Escrever a regra em palavras ("calculado pela API, nunca enviado pelo app"), não o código dela.
 - Antes de concluir uma mudança: `pnpm typecheck && pnpm lint`.

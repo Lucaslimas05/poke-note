@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Onde a partida aconteceu (RN10). */
+/** Onde a partida aconteceu. */
 export const MatchContext = z.enum([
   'TRAINING',
   'LOCAL_LEAGUE',
@@ -19,7 +19,7 @@ export type GameResult = z.infer<typeof GameResult>;
 export const WentFirst = z.enum(['ME', 'OPPONENT', 'UNKNOWN']);
 export type WentFirst = z.infer<typeof WentFirst>;
 
-/** Filtro de contexto nas estatísticas (RN20: OFFICIAL = tudo menos TRAINING e OTHER). */
+/** Filtro de contexto nas estatísticas (OFFICIAL = tudo menos TRAINING e OTHER). */
 export const StatsScope = z.enum(['ALL', 'TRAINING', 'OFFICIAL']);
 export type StatsScope = z.infer<typeof StatsScope>;
 

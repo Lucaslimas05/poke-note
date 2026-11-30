@@ -2,3 +2,9 @@ node_modules
 dist
 pnpm-lock.yaml
 **/generated
+
+# Skills de terceiros (controladas pelo skills-lock.json)
+**/.claude
+
+# Exportação do documento do MVP
+docs/MVP*
