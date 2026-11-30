@@ -1,0 +1,44 @@
+# apps/api
+
+API REST do pokeNote: Fastify 5, Prisma 7 (adapter `@prisma/adapter-pg`), PostgreSQL 17, Zod 4 via `fastify-type-provider-zod`. Monolito organizado por módulos.
+
+## Estrutura
+
+```
+prisma/schema.prisma     generator "prisma-client" → src/generated/prisma (gerado, fora do git)
+prisma.config.ts         config do Prisma 7 (schema, migrations, DATABASE_URL)
+src/
+├─ server.ts             listen + encerramento limpo (SIGINT/SIGTERM)
+├─ app.ts                buildApp(): plugins e registro dos módulos
+├─ env.ts                variáveis de ambiente validadas com Zod (fail-fast)
+├─ lib/errors.ts         AppError + códigos de erro
+├─ plugins/
+│  ├─ prisma.ts          decora app.prisma; SELECT 1 no boot
+│  └─ error-handler.ts   converte qualquer erro em { code, message, details? }
+└─ modules/<nome>/       routes.ts + service.ts (auth, users, archetypes, decks, matches, stats)
+```
+
+## Comandos (dentro de apps/api)
+
+```bash
+pnpm dev            # tsx watch, lê .env
+pnpm build          # tsup → dist/server.js (inclui @pokenote/contracts no bundle)
+pnpm start          # node dist/server.js
+pnpm db:generate    # regenera o Prisma Client (também roda no postinstall)
+pnpm db:migrate     # prisma migrate dev
+pnpm db:studio
+```
+
+`.env` local (fora do git); modelo em `.env.example`. O Postgres do Docker está em `localhost:5433`.
+
+## Convenções
+
+- **Imports:** relativos com extensão `.js` (`./env.js`), padrão NodeNext. O Prisma Client vem de `../generated/prisma/client.js`, nunca de `@prisma/client`.
+- **Validação:** schemas de entrada e saída vêm de `@pokenote/contracts` e são passados em `schema: { body, querystring, params, response }` da rota. Não declarar schemas Zod de contrato dentro da API.
+- **Erros:** em regra de negócio, lançar `new AppError('NOT_FOUND', 'mensagem')`. Nunca montar a resposta de erro à mão: o error-handler formata. Códigos: `VALIDATION_ERROR` 400, `INVALID_CREDENTIALS` 401, `UNAUTHORIZED` 401, `NOT_FOUND` 404, `EMAIL_TAKEN` 409, `INTERNAL` 500.
+- **Isolamento por usuário (RN15):** toda consulta de deck ou partida filtra por `userId`; recurso de outro usuário responde 404, nunca 403.
+- **Módulos:** cada módulo exporta um plugin Fastify (`FastifyPluginAsyncZod`) em `routes.ts`, registrado em `app.ts` com prefixo; a lógica e o acesso ao Prisma ficam em `service.ts`.
+- **Variáveis de ambiente:** nova variável entra em `env.ts` (schema Zod) e em `.env.example`. Não usar `process.env` direto fora de `env.ts`.
+- **Resultado da série (RN13/RN14):** sempre calculado na API com `computeSeriesResult` de `contracts` e gravado em `Match.result`; nunca aceito do cliente.
+- **Skills x projeto:** as skills em `.claude/skills/` (`fastify-best-practices`, `prisma-client-api`) servem de referência de framework, mas as escolhas deste projeto prevalecem: Zod via `fastify-type-provider-zod` (não TypeBox), Zod em `env.ts` (não `env-schema`), Prisma (não `@fastify/postgres`), Vitest na fase 2 (não `node:test`), `tsx` em dev e `tsup` no build (não `--experimental-strip-types`).
+- **Auth (RN03):** JWT de 7 dias com `sub` e `tv` (tokenVersion); renovação deslizante pelo header `x-renewed-token` (já exposto no CORS). Sem endpoint de refresh.
