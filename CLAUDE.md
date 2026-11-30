@@ -1,0 +1,37 @@
+# pokeNote — Diário de Partidas de TCG
+
+Diário de partidas para jogadores competitivos de TCG: registrar partidas rápido e ver a taxa de vitória por matchup. Projeto de portfólio. A especificação completa do MVP (requisitos RFxx, regras RNxx, telas Txx) está no documento "MVP — Diário de Partidas Pokémon TCG"; cite os códigos nas tarefas e nos commits.
+
+## Monorepo (pnpm workspaces)
+
+| Pasta                | O que é                                                                 |
+| -------------------- | ----------------------------------------------------------------------- |
+| `apps/api`           | API Node: Fastify 5 + Prisma 7 + PostgreSQL (veja `apps/api/CLAUDE.md`) |
+| `apps/mobile`        | App React Native CLI (ainda não criado)                                 |
+| `packages/contracts` | Schemas Zod, enums e regras puras compartilhadas entre API e app        |
+
+- A raiz não tem código de aplicação: só configs compartilhadas (`tsconfig.base.json`, `eslint.config.js`, `.prettierrc`), scripts de atalho, `docker-compose.yml` e o único `pnpm-lock.yaml`.
+- `@pokenote/contracts` é consumido como **fonte TypeScript** (`exports` → `src/index.ts`), sem passo de build. Imports relativos dentro dele usam a extensão `.ts` (`./enums.ts`).
+- Regras de negócio usadas pelos dois lados (validação de série, `computeSeriesResult`) ficam em `packages/contracts`: uma regra, um lugar.
+
+## Comandos (rodar na raiz)
+
+```bash
+pnpm install      # instala tudo (um lockfile só)
+pnpm db:up        # Postgres no Docker, porta 5433 no host
+pnpm db:down
+pnpm dev:api      # API em modo watch na porta 3333
+pnpm typecheck    # tsc em todos os pacotes
+pnpm lint
+pnpm format       # prettier --write
+```
+
+## Convenções
+
+- TypeScript strict, ESM (`"type": "module"`), Node >= 22.
+- TypeScript fixado em `~6.0`: o `typescript-eslint` ainda não suporta o TS 7. Não atualizar sem checar.
+- Configurações do pnpm ficam em `pnpm-workspace.yaml`, não em `.npmrc` (o pnpm 11 ignora o `.npmrc` para isso). O `esbuild` tem override para uma versão única.
+- Prettier: aspas simples, ponto e vírgula, `trailingComma: all`, 100 colunas.
+- Sem testes automatizados na fase 1 (entram na fase 2, com Vitest).
+- Nada de "Pokémon", logos ou imagens oficiais no nome, no ícone ou nos assets do app.
+- Antes de concluir uma mudança: `pnpm typecheck && pnpm lint`.
