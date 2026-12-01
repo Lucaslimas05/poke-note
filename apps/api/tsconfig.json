@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["src", "prisma.config.ts", "tsup.config.ts"]
+  "include": ["src", "prisma", "prisma.config.ts", "tsup.config.ts"]
 }

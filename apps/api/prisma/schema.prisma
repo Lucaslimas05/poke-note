@@ -1,10 +1,147 @@
-// Modelos entram na próxima etapa (seção 4 do documento do MVP).
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  previewFeatures = ["partialIndexes"]
+  output          = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// Enums espelham packages/contracts/src/enums.ts: mudou lá, muda aqui.
+
+/// Onde a partida aconteceu.
+enum MatchContext {
+  TRAINING
+  LOCAL_LEAGUE
+  LEAGUE_CHALLENGE
+  LEAGUE_CUP
+  REGIONAL
+  OTHER
+}
+
+/// Resultado de um jogo ou de uma série.
+enum GameResult {
+  WIN
+  LOSS
+  TIE
+}
+
+/// Quem começou o jogo.
+enum WentFirst {
+  ME
+  OPPONENT
+  UNKNOWN
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  displayName  String
+  /// Salvo sem espaços e em minúsculas. Único só entre contas ativas (índice parcial abaixo).
+  email        String
+  /// Hash argon2.
+  passwordHash String
+  /// Incrementar invalida todos os tokens do usuário na hora.
+  tokenVersion Int       @default(0)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  /// Preenchido = excluído (soft delete); toda consulta filtra deletedAt: null.
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  decks   Deck[]
+  matches Match[]
+
+  /// Conta excluída libera o e-mail para um novo cadastro.
+  @@unique([email], map: "User_email_active_key", where: { deletedAt: null })
+}
+
+/// Catálogo global de arquétipos. Nunca apagado, só desativado (active = false).
+model Archetype {
+  id             String   @id @default(uuid()) @db.Uuid
+  /// "outro" = arquétipo livre, com nome digitado em Match.opponentCustomName.
+  slug           String   @unique
+  name           String
+  /// Termos extras da busca no seletor.
+  aliases        String[]
+  iconNames      String[]
+  /// Origem do identificador externo ("LIMITLESS"), para a sincronização futura.
+  externalSource String?
+  externalId     String?
+  active         Boolean  @default(true)
+  sortOrder      Int      @default(100)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  decks   Deck[]
+  matches Match[] @relation("OpponentArchetype")
+
+  @@unique([externalSource, externalId])
+}
+
+model Deck {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  archetypeId String    @db.Uuid
+  name        String
+  /// Lista colada do TCG Live: só guardada e exibida, sem interpretar.
+  listText    String?
+  /// Preenchido = arquivado (some do registro de partida, continua no histórico).
+  archivedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  /// Preenchido = excluído (soft delete); toda consulta filtra deletedAt: null.
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  archetype Archetype @relation(fields: [archetypeId], references: [id])
+  matches   Match[]
+
+  @@index([userId, deletedAt, archivedAt])
+  @@index([archetypeId])
+}
+
+/// Uma partida (série MD1 ou MD3) contra um oponente.
+model Match {
+  id                  String       @id @default(uuid()) @db.Uuid
+  userId              String       @db.Uuid
+  deckId              String       @db.Uuid
+  opponentArchetypeId String       @db.Uuid
+  /// Nome livre, só com o arquétipo "outro".
+  opponentCustomName  String?
+  context             MatchContext
+  /// 1 ou 3 (validado pelos contratos).
+  bestOf              Int
+  endedOnTime         Boolean      @default(false)
+  /// Resultado da série: calculado pela API com computeSeriesResult, nunca enviado pelo app.
+  result              GameResult
+  notes               String?
+  playedAt            DateTime     @db.Timestamptz(3)
+  createdAt           DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @db.Timestamptz(3)
+  /// Preenchido = excluído (soft delete); toda consulta filtra deletedAt: null.
+  deletedAt           DateTime?    @db.Timestamptz(3)
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deck              Deck      @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  opponentArchetype Archetype @relation("OpponentArchetype", fields: [opponentArchetypeId], references: [id])
+  games             Game[]
+
+  @@index([userId, deletedAt, playedAt])
+  @@index([userId, deckId, opponentArchetypeId])
+  @@index([userId, opponentArchetypeId])
+  @@index([deckId])
+  @@index([opponentArchetypeId])
+}
+
+/// Um jogo dentro da série. Sem soft delete: segue a partida, e a edição dela recria os jogos.
+model Game {
+  id        String     @id @default(uuid()) @db.Uuid
+  matchId   String     @db.Uuid
+  /// Posição na série: 1, 2 ou 3.
+  index     Int
+  result    GameResult
+  wentFirst WentFirst  @default(UNKNOWN)
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, index])
 }
