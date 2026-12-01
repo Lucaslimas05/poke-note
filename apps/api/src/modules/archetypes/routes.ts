@@ -4,10 +4,11 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { listActiveArchetypes, mostFaced, toArchetype } from './service.js';
 
 const archetypesRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('preHandler', app.authenticate);
+
   app.get(
     '/',
     {
-      preHandler: app.authenticate,
       schema: { querystring: ArchetypeListQuery, response: { 200: ArchetypeListResponse } },
     },
     async (request) => {
