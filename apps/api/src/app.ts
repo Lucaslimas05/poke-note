@@ -8,6 +8,9 @@ import {
 } from 'fastify-type-provider-zod';
 
 import { env } from './env.js';
+import authRoutes from './modules/auth/routes.js';
+import usersRoutes from './modules/users/routes.js';
+import auth from './plugins/auth.js';
 import errorHandler from './plugins/error-handler.js';
 import prisma from './plugins/prisma.js';
 
@@ -36,8 +39,10 @@ export async function buildApp() {
   await app.register(sensible);
   await app.register(errorHandler);
   await app.register(prisma);
+  await app.register(auth);
 
-  // Módulos (auth, users, archetypes, decks, matches, stats) serão registrados aqui.
+  await app.register(authRoutes, { prefix: '/auth' });
+  await app.register(usersRoutes);
 
   return app;
 }
