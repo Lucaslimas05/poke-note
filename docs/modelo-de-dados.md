@@ -19,6 +19,7 @@ erDiagram
         Int tokenVersion "incrementar revoga os tokens"
         DateTime createdAt
         DateTime updatedAt
+        DateTime deletedAt "soft delete, null = ativa"
     }
 
     Archetype {
@@ -43,6 +44,7 @@ erDiagram
         DateTime archivedAt "null = ativo"
         DateTime createdAt
         DateTime updatedAt
+        DateTime deletedAt "soft delete, null = existe"
     }
 
     Match {
@@ -59,6 +61,7 @@ erDiagram
         DateTime playedAt "nunca no futuro"
         DateTime createdAt
         DateTime updatedAt
+        DateTime deletedAt "soft delete, null = existe"
     }
 
     Game {
@@ -72,22 +75,26 @@ erDiagram
 
 ## Relacionamentos
 
+User, Deck e Match usam **soft delete**: excluir grava `deletedAt` e nada sai do banco. O `Cascade` das chaves estrangeiras só age numa limpeza física manual.
+
 | De        | Para  | Cardinalidade | Ao excluir o pai | Observação                                     |
 | --------- | ----- | ------------- | ---------------- | ---------------------------------------------- |
-| User      | Deck  | 1 : N         | Cascade          | Excluir a conta apaga tudo                     |
+| User      | Deck  | 1 : N         | Cascade          | Excluir a conta é soft delete do usuário       |
 | User      | Match | 1 : N         | Cascade          | Toda consulta filtra por `userId`              |
-| Deck      | Match | 1 : N         | Cascade          | Excluir o deck apaga as partidas dele          |
+| Deck      | Match | 1 : N         | Cascade          | Excluir o deck faz soft delete das partidas    |
 | Archetype | Deck  | 1 : N         | Restrito         | Arquétipo nunca é apagado                      |
 | Archetype | Match | 1 : N         | Restrito         | Relação `OpponentArchetype`                    |
 | Match     | Game  | 1 : 1..3      | Cascade          | `PATCH` apaga e recria os jogos numa transação |
 
 ## Restrições e índices
 
-- `User.email` único.
+- `User.email` único só entre contas ativas (índice parcial `WHERE "deletedAt" IS NULL`).
 - `Archetype.slug` único; `(externalSource, externalId)` único.
 - `Game (matchId, index)` único.
-- `Deck (userId, archivedAt)`: lista de decks ativos ou arquivados.
-- `Match (userId, playedAt)`: histórico paginado, mais recente primeiro.
+- `Deck (userId, deletedAt, archivedAt)`: lista de decks ativos ou arquivados.
+- `Match (userId, deletedAt, playedAt)`: histórico paginado, mais recente primeiro.
+- `Match (userId, opponentArchetypeId)`: os arquétipos mais enfrentados.
+- Índices nas chaves estrangeiras (`Deck.archetypeId`, `Match.deckId`, `Match.opponentArchetypeId`).
 - `Match (userId, deckId, opponentArchetypeId)`: estatísticas de matchup.
 
 ## Enums
@@ -109,4 +116,4 @@ erDiagram
 | Game      | `GameInput` (dentro de `MatchInput.games`)      | `Game` (dentro de `Match.games`)                     |
 | —         | `StatsQuery`                                    | `StatsResponse` (agregado de Match e Game)           |
 
-Campos que **não** saem da API: `User.passwordHash` e `User.tokenVersion`. `Match.result` nunca entra pela API: é sempre calculado por `computeSeriesResult`.
+Campos que **não** saem da API: `User.passwordHash`, `User.tokenVersion` e `deletedAt`. `Match.result` nunca entra pela API: é sempre calculado por `computeSeriesResult`.
