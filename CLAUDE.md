@@ -35,4 +35,5 @@ pnpm format       # prettier --write
 - Sem testes automatizados na fase 1 (entram na fase 2, com Vitest).
 - Nada de "Pokémon", logos ou imagens oficiais no nome, no ícone ou nos assets do app.
 - Não citar os códigos do documento do MVP (RF01, RN13, T05...) no código, em comentários nem em mensagens de commit: o documento é privado e o código não mostra o que eles significam. Escrever a regra em palavras ("calculado pela API, nunca enviado pelo app"), não o código dela.
+- Rotas da API documentadas em `docs/api-rotas.md`: criou, alterou ou removeu uma rota, atualiza o doc na mesma mudança (regras em `apps/api/CLAUDE.md`).
 - Antes de concluir uma mudança: `pnpm typecheck && pnpm lint`.
