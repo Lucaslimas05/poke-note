@@ -8,7 +8,9 @@ import {
 } from 'fastify-type-provider-zod';
 
 import { env } from './env.js';
+import archetypesRoutes from './modules/archetypes/routes.js';
 import authRoutes from './modules/auth/routes.js';
+import decksRoutes from './modules/decks/routes.js';
 import usersRoutes from './modules/users/routes.js';
 import auth from './plugins/auth.js';
 import errorHandler from './plugins/error-handler.js';
@@ -43,6 +45,8 @@ export async function buildApp() {
 
   await app.register(authRoutes, { prefix: '/auth' });
   await app.register(usersRoutes);
+  await app.register(archetypesRoutes, { prefix: '/archetypes' });
+  await app.register(decksRoutes, { prefix: '/decks' });
 
   return app;
 }

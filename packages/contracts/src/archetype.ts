@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { PageQuery, pageOf, QueryBoolean } from './common.ts';
+
 /** Slug fixo do arquétipo "Outro". */
 export const OTHER_ARCHETYPE_SLUG = 'outro';
 
@@ -22,10 +24,18 @@ export const Archetype = ArchetypeRef.extend({
 });
 export type Archetype = z.infer<typeof Archetype>;
 
-/** GET /archetypes: só ativos (desativados nunca aparecem) + os 5 que o usuário mais enfrentou. */
-export const ArchetypeListResponse = z.object({
-  items: z.array(Archetype),
-  mostFaced: z.array(Archetype).max(5),
+/** GET /archetypes?includeMostFaced=&page=&limit=&inc_total= */
+export const ArchetypeListQuery = PageQuery.extend({
+  includeMostFaced: QueryBoolean.default(false),
+});
+export type ArchetypeListQuery = z.infer<typeof ArchetypeListQuery>;
+
+/**
+ * Só ativos (desativados nunca aparecem), na ordem do catálogo. `mostFaced` (os 5 que o usuário
+ * mais enfrentou) só vem com `includeMostFaced=true` e não depende da página.
+ */
+export const ArchetypeListResponse = pageOf(Archetype).extend({
+  mostFaced: z.array(Archetype).max(5).optional(),
 });
 export type ArchetypeListResponse = z.infer<typeof ArchetypeListResponse>;
 

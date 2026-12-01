@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { ArchetypeRef, CUSTOM_NAME_MAX } from './archetype.ts';
-import { IsoDate } from './common.ts';
+import { IsoDate, PageQuery, pageOf } from './common.ts';
 import { GameResult, MatchContext, WentFirst } from './enums.ts';
 import { validateSeries } from './series.ts';
 
@@ -42,14 +42,11 @@ export const MatchInput = z
   .superRefine(validateSeries); // quantidade de jogos, série decidida, tempo esgotado
 export type MatchInput = z.infer<typeof MatchInput>;
 
-/** GET /matches?deckId=&opponentArchetypeId=&context=&cursor=&limit= */
-export const MatchListQuery = z.object({
+/** GET /matches?deckId=&opponentArchetypeId=&context=&page=&limit= */
+export const MatchListQuery = PageQuery.extend({
   deckId: z.uuid().optional(),
   opponentArchetypeId: z.uuid().optional(),
   context: MatchContext.optional(),
-  /** Opaco para o app: repassar o `nextCursor` da página anterior. */
-  cursor: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 export type MatchListQuery = z.infer<typeof MatchListQuery>;
 
@@ -78,9 +75,6 @@ export const Match = z.object({
 });
 export type Match = z.infer<typeof Match>;
 
-/** Mais recente primeiro; `nextCursor` null = fim da lista. */
-export const MatchListResponse = z.object({
-  items: z.array(Match),
-  nextCursor: z.string().nullable(),
-});
+/** Mais recente primeiro; `nextPage` null = última página. */
+export const MatchListResponse = pageOf(Match);
 export type MatchListResponse = z.infer<typeof MatchListResponse>;

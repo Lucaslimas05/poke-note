@@ -11,9 +11,12 @@ src/
 ├─ server.ts             listen + encerramento limpo (SIGINT/SIGTERM)
 ├─ app.ts                buildApp(): plugins e registro dos módulos
 ├─ env.ts                variáveis de ambiente validadas com Zod (fail-fast)
-├─ lib/errors.ts         AppError + códigos de erro
+├─ lib/
+│  ├─ errors.ts          AppError + códigos de erro
+│  └─ pagination.ts      paginate(): helper único das listagens (page, limit, inc_total)
 ├─ plugins/
 │  ├─ prisma.ts          decora app.prisma; SELECT 1 no boot
+│  ├─ auth.ts            JWT: app.authenticate (preHandler), app.issueToken, request.currentUser
 │  └─ error-handler.ts   converte qualquer erro em { code, message, details? }
 └─ modules/<nome>/       routes.ts + service.ts (auth, users, archetypes, decks, matches, stats)
 ```
@@ -43,5 +46,7 @@ pnpm db:studio
 - **Variáveis de ambiente:** nova variável entra em `env.ts` (schema Zod) e em `.env.example`. Não usar `process.env` direto fora de `env.ts`.
 - **Resultado da série:** sempre calculado na API com `computeSeriesResult` de `contracts` e gravado em `Match.result`; nunca aceito do cliente.
 - **Skills x projeto:** as skills em `.claude/skills/` (`fastify-best-practices`, `prisma-client-api`) servem de referência de framework, mas as escolhas deste projeto prevalecem: Zod via `fastify-type-provider-zod` (não TypeBox), Zod em `env.ts` (não `env-schema`), Prisma (não `@fastify/postgres`), Vitest na fase 2 (não `node:test`), `tsx` em dev e `tsup` no build (não `--experimental-strip-types`).
+- **Agregados:** totais como V-D-E e mais enfrentados vêm de um `groupBy` numa consulta só para todos os itens. Nunca uma consulta por item nem `include` de partidas só para contar.
+- **Listagens:** toda rota de listagem usa `PageQuery` (`page`, `limit`, `inc_total`) e `pageOf(Item)` de `contracts`, e o helper `paginate(query, { findMany, count })` de `lib/pagination.ts`. O `findMany` recebe `...args` e ordena com desempate por `id`; o `count` usa o mesmo `where` e só roda com `inc_total=true`. Para montar DTOs, mapear `items` depois: `{ ...page, items: page.items.map(toDto) }`. Não paginar à mão nem fazer `count` fora do helper.
 - **Documentação das rotas:** [docs/api-rotas.md](../../docs/api-rotas.md) é a referência das rotas para o front. Toda rota criada, alterada ou removida atualiza esse arquivo na mesma mudança: linha no sumário e seção no módulo com auth, schemas de `contracts`, tabela de campos, exemplo de requisição, exemplo de resposta e erros possíveis. Exemplos com dados fictícios, nunca dados reais.
 - **Auth:** JWT de 7 dias com `sub` e `tv` (tokenVersion); renovação deslizante pelo header `x-renewed-token` (já exposto no CORS). Sem endpoint de refresh.

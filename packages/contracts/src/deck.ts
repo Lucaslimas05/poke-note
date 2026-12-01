@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { ArchetypeRef } from './archetype.ts';
-import { IsoDate, QueryBoolean } from './common.ts';
+import { IsoDate, PageQuery, pageOf, QueryBoolean } from './common.ts';
 import { RecordSummary } from './stats.ts';
 
 /** POST /decks */
@@ -19,8 +19,8 @@ export const DeckUpdateInput = DeckInput.partial().extend({
 });
 export type DeckUpdateInput = z.infer<typeof DeckUpdateInput>;
 
-/** GET /decks?includeArchived= */
-export const DeckListQuery = z.object({
+/** GET /decks?includeArchived=&page=&limit= */
+export const DeckListQuery = PageQuery.extend({
   includeArchived: QueryBoolean.default(false),
 });
 export type DeckListQuery = z.infer<typeof DeckListQuery>;
@@ -38,5 +38,6 @@ export const Deck = z.object({
 });
 export type Deck = z.infer<typeof Deck>;
 
-export const DeckListResponse = z.object({ items: z.array(Deck) });
+/** Mais recente primeiro; `nextPage` null = última página. */
+export const DeckListResponse = pageOf(Deck);
 export type DeckListResponse = z.infer<typeof DeckListResponse>;
