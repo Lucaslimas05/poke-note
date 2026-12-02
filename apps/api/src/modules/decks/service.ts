@@ -68,6 +68,27 @@ async function findOwnedDeck(prisma: PrismaClient, userId: string, id: string): 
   return deck;
 }
 
+/**
+ * Garante que o deck é do usuário, não foi excluído nem arquivado (deck arquivado não entra em
+ * partida nova nem em troca de deck); senão, erro no campo informado.
+ */
+export async function assertActiveDeck(
+  prisma: PrismaClient,
+  userId: string,
+  id: string,
+  path = '/deckId',
+): Promise<void> {
+  const found = await prisma.deck.findFirst({
+    where: { id, userId, deletedAt: null, archivedAt: null },
+    select: { id: true },
+  });
+  if (!found) {
+    throw new AppError('VALIDATION_ERROR', 'Dados inválidos', [
+      { path, message: 'Deck não encontrado ou arquivado' },
+    ]);
+  }
+}
+
 async function withSummary(
   prisma: PrismaClient,
   userId: string,

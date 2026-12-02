@@ -124,6 +124,25 @@ export function getAddGameIssues(series: Series): SeriesIssue[] {
 }
 
 /**
+ * Problemas para excluir o último jogo. Vazia = pode excluir.
+ * Com tempo esgotado marcado, o usuário desmarca antes de excluir.
+ */
+export function getRemoveGameIssues(series: Series): SeriesIssue[] {
+  if (series.games.length === 0) {
+    return [{ path: ['games'], message: 'A partida não tem jogos' }];
+  }
+  if (series.endedOnTime) {
+    return [
+      {
+        path: ['endedOnTime'],
+        message: 'Desmarque o tempo esgotado antes de excluir o jogo',
+      },
+    ];
+  }
+  return [];
+}
+
+/**
  * Resultado da série, calculado sempre na API e gravado em `Match.result`.
  * `null` = partida em andamento. Supõe série válida (ver `getSeriesIssues`).
  * - MD1: o resultado do único jogo (com tempo esgotado, empate).

@@ -64,19 +64,23 @@ export async function mostFaced(prisma: PrismaClient, userId: string): Promise<A
   return ids.map((id) => byId.get(id)).filter((a): a is Archetype => a !== undefined);
 }
 
-/** Garante que o arquétipo existe e está ativo; senão, erro no campo informado. */
+/**
+ * Garante que o arquétipo existe e está ativo; senão, erro no campo informado.
+ * Devolve o slug, para quem precisa saber se é o "Outro".
+ */
 export async function assertActiveArchetype(
   prisma: PrismaClient,
   id: string,
   path = '/archetypeId',
-): Promise<void> {
+): Promise<{ id: string; slug: string }> {
   const found = await prisma.archetype.findFirst({
     where: { id, active: true },
-    select: { id: true },
+    select: { id: true, slug: true },
   });
   if (!found) {
     throw new AppError('VALIDATION_ERROR', 'Dados inválidos', [
       { path, message: 'Arquétipo não encontrado' },
     ]);
   }
+  return found;
 }

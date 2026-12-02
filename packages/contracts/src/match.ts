@@ -80,7 +80,7 @@ export type GameInput = z.infer<typeof GameInput>;
 export const GameUpdateInput = GameInput.partial();
 export type GameUpdateInput = z.infer<typeof GameUpdateInput>;
 
-const GameIndex = z.literal([1, 2, 3]);
+const GameIndex = z.literal([1, 2, 3], { error: 'O jogo deve ser 1, 2 ou 3' });
 
 /** Parâmetros de `/matches/:id/games/:index`. */
 export const GameParams = z.object({

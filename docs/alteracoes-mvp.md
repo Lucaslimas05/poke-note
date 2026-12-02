@@ -2,9 +2,9 @@
 
 Mudanças decididas durante o desenvolvimento que **substituem** o que está no [documento do MVP](regra-negocio-mvp.md). Quando uma alteração e o documento divergem, vale a alteração.
 
-| #   | Alteração                                                             | Afeta                                         | Status                                                                                                  |
-| --- | --------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 1   | [Registro da partida jogo a jogo](#1-registro-da-partida-jogo-a-jogo) | Partidas, jogos, estatísticas, resumo do deck | Em implementação: banco, contratos e resumo do deck prontos; rotas de partidas e estatísticas pendentes |
+| #   | Alteração                                                             | Afeta                                         | Status                                                                                                 |
+| --- | --------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 1   | [Registro da partida jogo a jogo](#1-registro-da-partida-jogo-a-jogo) | Partidas, jogos, estatísticas, resumo do deck | Em implementação: banco, contratos, resumo do deck e rotas de partidas prontos; estatísticas pendentes |
 
 Ao implementar, atualizar o status aqui, o [modelo-de-dados.md](modelo-de-dados.md) e o [api-rotas.md](api-rotas.md).
 
@@ -61,6 +61,7 @@ O registro acompanha a partida enquanto ela acontece:
 - Marcar tempo esgotado exige ao menos 1 jogo.
 - Trocar o formato de uma partida que já tem jogos revalida a série. Por exemplo, uma MD3 com 2 jogos não pode virar MD1.
 - Desligar o tempo esgotado reabre a partida se a série ainda não tiver acabado.
+- **Não se exclui jogo de partida marcada com tempo esgotado.** O usuário desmarca o tempo esgotado antes; assim a exclusão nunca deixa um tempo esgotado sem jogos nem muda o resultado de forma escondida.
 
 **Erros**
 

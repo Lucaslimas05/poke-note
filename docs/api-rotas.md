@@ -9,17 +9,25 @@ Referência das rotas da API para quem consome (app mobile, testes no Bruno/Inso
 
 ## Sumário
 
-| Módulo                    | Método | Rota             | Auth |
-| ------------------------- | ------ | ---------------- | ---- |
-| [Auth](#auth)             | POST   | `/auth/register` | Não  |
-| [Auth](#auth)             | POST   | `/auth/login`    | Não  |
-| [Usuário](#usuário)       | GET    | `/me`            | Sim  |
-| [Usuário](#usuário)       | DELETE | `/me`            | Sim  |
-| [Arquétipos](#arquétipos) | GET    | `/archetypes`    | Sim  |
-| [Decks](#decks)           | GET    | `/decks`         | Sim  |
-| [Decks](#decks)           | POST   | `/decks`         | Sim  |
-| [Decks](#decks)           | PATCH  | `/decks/:id`     | Sim  |
-| [Decks](#decks)           | DELETE | `/decks/:id`     | Sim  |
+| Módulo                    | Método | Rota                        | Auth |
+| ------------------------- | ------ | --------------------------- | ---- |
+| [Auth](#auth)             | POST   | `/auth/register`            | Não  |
+| [Auth](#auth)             | POST   | `/auth/login`               | Não  |
+| [Usuário](#usuário)       | GET    | `/me`                       | Sim  |
+| [Usuário](#usuário)       | DELETE | `/me`                       | Sim  |
+| [Arquétipos](#arquétipos) | GET    | `/archetypes`               | Sim  |
+| [Decks](#decks)           | GET    | `/decks`                    | Sim  |
+| [Decks](#decks)           | POST   | `/decks`                    | Sim  |
+| [Decks](#decks)           | PATCH  | `/decks/:id`                | Sim  |
+| [Decks](#decks)           | DELETE | `/decks/:id`                | Sim  |
+| [Partidas](#partidas)     | GET    | `/matches`                  | Sim  |
+| [Partidas](#partidas)     | GET    | `/matches/:id`              | Sim  |
+| [Partidas](#partidas)     | POST   | `/matches`                  | Sim  |
+| [Partidas](#partidas)     | PATCH  | `/matches/:id`              | Sim  |
+| [Partidas](#partidas)     | DELETE | `/matches/:id`              | Sim  |
+| [Partidas](#partidas)     | POST   | `/matches/:id/games`        | Sim  |
+| [Partidas](#partidas)     | PATCH  | `/matches/:id/games/:index` | Sim  |
+| [Partidas](#partidas)     | DELETE | `/matches/:id/games/:index` | Sim  |
 
 ## Convenções
 
@@ -383,3 +391,240 @@ Exclui o deck **e todas as partidas dele**. Antes de chamar, a tela confirma e s
 **Resposta `204`:** sem body.
 
 **Erros:** `401 UNAUTHORIZED` · `404 NOT_FOUND`
+
+## Partidas
+
+A partida é registrada **jogo a jogo**: o app cria a partida sem jogos, adiciona cada jogo ao preencher o cartão e completa o resto (oponente, notas, tempo esgotado) quando quiser. Todas as rotas devolvem a partida no mesmo formato (`Match`):
+
+```json
+{
+  "id": "7c1e2f0a-3b4d-4e5f-8a9b-0c1d2e3f4a5b",
+  "deck": {
+    "id": "0eb8b345-8fca-40e2-bd12-fc11c35414bc",
+    "name": "Dragapult principal",
+    "archetype": {
+      "id": "1f0c6a52-7f0e-4b7a-9a59-0d3b8c1f2e10",
+      "slug": "dragapult-ex",
+      "name": "Dragapult ex",
+      "iconNames": ["dragapult"]
+    }
+  },
+  "opponentArchetype": {
+    "id": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+    "slug": "gardevoir-ex",
+    "name": "Gardevoir ex",
+    "iconNames": ["gardevoir"]
+  },
+  "opponentCustomName": null,
+  "context": "LEAGUE_CUP",
+  "bestOf": 3,
+  "endedOnTime": false,
+  "result": "WIN",
+  "notes": null,
+  "playedAt": "2026-12-06T14:10:00.000Z",
+  "createdAt": "2026-12-06T14:10:02.118Z",
+  "updatedAt": "2026-12-06T14:52:40.307Z",
+  "games": [
+    { "index": 1, "result": "WIN", "wentFirst": "ME" },
+    { "index": 2, "result": "LOSS", "wentFirst": "OPPONENT" },
+    { "index": 3, "result": "WIN", "wentFirst": "ME" }
+  ]
+}
+```
+
+- `result` (`WIN`, `LOSS`, `TIE`) é **calculado pela API**, nunca enviado pelo app. **`null` = partida em andamento** (não há campo de status).
+- A partida termina quando a série acaba (MD1 com o jogo registrado; MD3 com alguém em 2 vitórias ou no 3º jogo) ou quando é marcado o tempo esgotado. Com tempo esgotado, vence quem tiver mais vitórias de jogo (MD3 1-0 = vitória, 1-1 = empate); em MD1 o jogo precisa ser empate.
+- `opponentArchetype: null` = oponente não informado (mostrar "Oponente não informado"). Uma partida pode terminar assim.
+- `opponentCustomName` só existe com o arquétipo "Outro" (`slug: "outro"`).
+- `games` vem em ordem de `index` (de 0 a 3 jogos). `wentFirst`: `ME`, `OPPONENT` ou `UNKNOWN`.
+- `context`: `TRAINING`, `LOCAL_LEAGUE`, `LEAGUE_CHALLENGE`, `LEAGUE_CUP`, `REGIONAL` ou `OTHER`.
+- Para o placar ao vivo e para saber quando parar de pedir jogos, use as funções de `@pokenote/contracts` (`seriesScore`, `isSeriesFinished`, `getAddGameIssues`, `getRemoveGameIssues`, `computeSeriesResult`): são as mesmas regras que a API aplica.
+
+**Erros de série.** Toda operação que quebraria a série responde `400 VALIDATION_ERROR` com `details` apontando o campo:
+
+```json
+{
+  "code": "VALIDATION_ERROR",
+  "message": "Dados inválidos",
+  "details": [{ "path": "/bestOf", "message": "A partida já tem 2 jogos; MD1 aceita no máximo 1" }]
+}
+```
+
+| `path`                 | Quando                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/games`               | Jogo adicionado numa partida que já terminou                                                                       |
+| `/index`               | Alterar ou excluir um jogo que não é o último                                                                      |
+| `/bestOf`              | Formato novo não cabe nos jogos já registrados                                                                     |
+| `/endedOnTime`         | Tempo esgotado sem jogos, numa série já decidida, em MD1 sem empate, ou ao excluir jogo com tempo esgotado marcado |
+| `/deckId`              | Deck inexistente, de outro usuário, excluído ou arquivado                                                          |
+| `/opponentArchetypeId` | Arquétipo inexistente ou inativo                                                                                   |
+| `/opponentCustomName`  | Nome livre com oponente que não é "Outro"                                                                          |
+
+### GET `/matches`
+
+Histórico paginado, da partida mais recente (`playedAt`) para a mais antiga, com os jogos. Veja [Paginação](#paginação).
+
+- **Auth:** sim
+- **Schemas:** query `MatchListQuery` · resposta `MatchListResponse`
+
+| Query                        | Tipo | Regras                                      |
+| ---------------------------- | ---- | ------------------------------------------- |
+| `deckId`                     | uuid | opcional; só partidas desse deck            |
+| `opponentArchetypeId`        | uuid | opcional; só partidas contra esse arquétipo |
+| `context`                    | enum | opcional; só partidas desse contexto        |
+| `page`, `limit`, `inc_total` |      | veja [Paginação](#paginação)                |
+
+**Requisição:** `GET /matches?deckId=0eb8b345-8fca-40e2-bd12-fc11c35414bc&page=1&limit=20`
+
+**Resposta `200`**
+
+```json
+{
+  "items": [{ "id": "7c1e2f0a-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "...": "formato Match acima" }],
+  "nextPage": null
+}
+```
+
+**Erros:** `400 VALIDATION_ERROR` · `401 UNAUTHORIZED`
+
+### GET `/matches/:id`
+
+Detalhe da partida com os jogos.
+
+- **Auth:** sim
+- **Schemas:** params `IdParams` · resposta `Match`
+
+**Requisição:** `GET /matches/7c1e2f0a-3b4d-4e5f-8a9b-0c1d2e3f4a5b`
+
+**Resposta `200`:** a partida (formato `Match`).
+
+**Erros:** `401 UNAUTHORIZED` · `404 NOT_FOUND` (não existe, foi excluída ou é de outro usuário)
+
+### POST `/matches`
+
+Cria a partida **sem jogos**: ela começa em andamento (`result: null`, `games: []`).
+
+- **Auth:** sim
+- **Schemas:** body `MatchCreateInput` · resposta `Match`
+
+| Campo                 | Tipo   | Regras                                                          |
+| --------------------- | ------ | --------------------------------------------------------------- |
+| `deckId`              | uuid   | deck do usuário, não arquivado                                  |
+| `opponentArchetypeId` | uuid   | opcional; arquétipo ativo de `GET /archetypes`                  |
+| `opponentCustomName`  | string | opcional, 1 a 40 caracteres; só com o arquétipo "Outro"         |
+| `context`             | enum   | um dos contextos acima                                          |
+| `bestOf`              | número | `1` (MD1) ou `3` (MD3)                                          |
+| `notes`               | string | opcional, até 1000 caracteres                                   |
+| `playedAt`            | data   | opcional, padrão agora; não pode estar no futuro (tolera 5 min) |
+
+**Requisição**
+
+```json
+{
+  "deckId": "0eb8b345-8fca-40e2-bd12-fc11c35414bc",
+  "context": "LEAGUE_CUP",
+  "bestOf": 3
+}
+```
+
+**Resposta `201`:** a partida criada (formato `Match`, `result: null`, `games: []`).
+
+**Erros:** `400 VALIDATION_ERROR` · `401 UNAUTHORIZED`
+
+### PATCH `/matches/:id`
+
+Altera só os campos enviados e recalcula `result`. Serve para completar a partida (oponente, notas, tempo esgotado) e para corrigir deck, data, contexto ou formato.
+
+- **Auth:** sim
+- **Schemas:** params `IdParams` · body `MatchUpdateInput` · resposta `Match`
+
+| Campo                 | Tipo             | Regras                                                                                      |
+| --------------------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| `deckId`              | uuid             | opcional; deck do usuário, não arquivado. Não mexe nos jogos nem no resultado               |
+| `opponentArchetypeId` | uuid \| `null`   | opcional; `null` volta a "não informado". Trocar o oponente sem mandar o nome livre o apaga |
+| `opponentCustomName`  | string \| `null` | opcional; só com o arquétipo "Outro"; `null` apaga                                          |
+| `context`             | enum             | opcional                                                                                    |
+| `bestOf`              | número           | opcional; precisa caber nos jogos já registrados (MD3 com 2 jogos não vira MD1)             |
+| `endedOnTime`         | boolean          | opcional; exige ao menos 1 jogo. `false` reabre a partida se a série não tiver acabado      |
+| `notes`               | string \| `null` | opcional; `""` ou `null` apaga                                                              |
+| `playedAt`            | data             | opcional; não pode estar no futuro                                                          |
+
+**Requisição**
+
+```json
+{ "opponentArchetypeId": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d", "endedOnTime": true }
+```
+
+**Resposta `200`:** a partida atualizada (formato `Match`).
+
+**Erros:** `400 VALIDATION_ERROR` (veja [erros de série](#partidas)) · `401 UNAUTHORIZED` · `404 NOT_FOUND`
+
+### DELETE `/matches/:id`
+
+Exclui a partida e os jogos dela. Partida em andamento abandonada só sai do histórico assim.
+
+- **Auth:** sim
+- **Schemas:** params `IdParams`
+
+**Requisição:** sem body (e sem `Content-Type`).
+
+**Resposta `204`:** sem body.
+
+**Erros:** `401 UNAUTHORIZED` · `404 NOT_FOUND`
+
+### POST `/matches/:id/games`
+
+Adiciona o **próximo** jogo. O número do jogo (`index`) é definido pela API, na ordem em que os jogos chegam. Grava o jogo e recalcula a partida numa transação.
+
+- **Auth:** sim
+- **Schemas:** params `IdParams` · body `GameInput` · resposta `Match`
+
+| Campo       | Tipo | Regras                        |
+| ----------- | ---- | ----------------------------- |
+| `result`    | enum | `WIN`, `LOSS` ou `TIE`        |
+| `wentFirst` | enum | `ME`, `OPPONENT` ou `UNKNOWN` |
+
+**Requisição**
+
+```json
+{ "result": "WIN", "wentFirst": "ME" }
+```
+
+**Resposta `201`:** a partida inteira, já com o jogo e o `result` recalculado.
+
+**Erros:** `400 VALIDATION_ERROR` (partida já terminou, em `/games`) · `401 UNAUTHORIZED` · `404 NOT_FOUND`
+
+### PATCH `/matches/:id/games/:index`
+
+Altera o resultado ou quem começou. **Só o último jogo** pode ser alterado: para corrigir um anterior, exclua os jogos depois dele e registre de novo.
+
+- **Auth:** sim
+- **Schemas:** params `GameParams` (`index` 1, 2 ou 3) · body `GameUpdateInput` · resposta `Match`
+
+| Campo       | Tipo | Regras   |
+| ----------- | ---- | -------- |
+| `result`    | enum | opcional |
+| `wentFirst` | enum | opcional |
+
+**Requisição:** `PATCH /matches/7c1e2f0a-3b4d-4e5f-8a9b-0c1d2e3f4a5b/games/3`
+
+```json
+{ "result": "LOSS" }
+```
+
+**Resposta `200`:** a partida inteira, com o `result` recalculado.
+
+**Erros:** `400 VALIDATION_ERROR` (não é o último jogo, em `/index`; ou quebra o tempo esgotado, em `/endedOnTime`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (partida ou jogo não existe)
+
+### DELETE `/matches/:id/games/:index`
+
+Exclui **só o último jogo** e recalcula a partida, que pode voltar a ficar em andamento. Com tempo esgotado marcado, a exclusão é recusada: desmarque o tempo esgotado antes (`PATCH /matches/:id` com `endedOnTime: false`).
+
+- **Auth:** sim
+- **Schemas:** params `GameParams` · resposta `Match`
+
+**Requisição:** `DELETE /matches/7c1e2f0a-3b4d-4e5f-8a9b-0c1d2e3f4a5b/games/3`, sem body (e sem `Content-Type`).
+
+**Resposta `200`:** a partida inteira, sem o jogo excluído.
+
+**Erros:** `400 VALIDATION_ERROR` (não é o último jogo, em `/index`; tempo esgotado marcado, em `/endedOnTime`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (partida ou jogo não existe)
