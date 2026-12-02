@@ -104,7 +104,8 @@ model Match {
   id                  String       @id @default(uuid()) @db.Uuid
   userId              String       @db.Uuid
   deckId              String       @db.Uuid
-  opponentArchetypeId String       @db.Uuid
+  /// Null = oponente não informado (opcional do início ao fim da partida).
+  opponentArchetypeId String?      @db.Uuid
   /// Nome livre, só com o arquétipo "outro".
   opponentCustomName  String?
   context             MatchContext
@@ -112,7 +113,8 @@ model Match {
   bestOf              Int
   endedOnTime         Boolean      @default(false)
   /// Resultado da série: calculado pela API com computeSeriesResult, nunca enviado pelo app.
-  result              GameResult
+  /// Null = partida em andamento (não existe campo de status separado).
+  result              GameResult?
   notes               String?
   playedAt            DateTime     @db.Timestamptz(3)
   createdAt           DateTime     @default(now()) @db.Timestamptz(3)
@@ -120,9 +122,10 @@ model Match {
   /// Preenchido = excluído (soft delete); toda consulta filtra deletedAt: null.
   deletedAt           DateTime?    @db.Timestamptz(3)
 
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deck              Deck      @relation(fields: [deckId], references: [id], onDelete: Cascade)
-  opponentArchetype Archetype @relation("OpponentArchetype", fields: [opponentArchetypeId], references: [id])
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deck              Deck       @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  opponentArchetype Archetype? @relation("OpponentArchetype", fields: [opponentArchetypeId], references: [id], onDelete: Restrict)
+  /// De 0 a 3 jogos, adicionados um a um.
   games             Game[]
 
   @@index([userId, deletedAt, playedAt])
@@ -132,7 +135,7 @@ model Match {
   @@index([opponentArchetypeId])
 }
 
-/// Um jogo dentro da série. Sem soft delete: segue a partida, e a edição dela recria os jogos.
+/// Um jogo dentro da série. Sem soft delete: segue a partida; só o último jogo é alterado ou apagado.
 model Game {
   id        String     @id @default(uuid()) @db.Uuid
   matchId   String     @db.Uuid

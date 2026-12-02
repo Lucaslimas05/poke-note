@@ -9,7 +9,7 @@ erDiagram
     Archetype ||--o{ Deck : "arquétipo do deck"
     Archetype ||--o{ Match : "arquétipo do oponente"
     Deck ||--o{ Match : "jogado em"
-    Match ||--|{ Game : "tem 1 a 3"
+    Match ||--o{ Game : "tem 0 a 3"
 
     User {
         uuid id PK
@@ -51,12 +51,12 @@ erDiagram
         uuid id PK
         uuid userId FK
         uuid deckId FK
-        uuid opponentArchetypeId FK
+        uuid opponentArchetypeId FK "opcional, null = não informado"
         String opponentCustomName "só com Outro, até 40"
         MatchContext context "onde foi jogada"
         Int bestOf "1 ou 3"
         Boolean endedOnTime "rodada acabou no tempo"
-        GameResult result "calculado pela API"
+        GameResult result "calculado pela API, null = em andamento"
         String notes "opcional, até 1000"
         DateTime playedAt "nunca no futuro"
         DateTime createdAt
@@ -77,14 +77,14 @@ erDiagram
 
 User, Deck e Match usam **soft delete**: excluir grava `deletedAt` e nada sai do banco. O `Cascade` das chaves estrangeiras só age numa limpeza física manual.
 
-| De        | Para  | Cardinalidade | Ao excluir o pai | Observação                                     |
-| --------- | ----- | ------------- | ---------------- | ---------------------------------------------- |
-| User      | Deck  | 1 : N         | Cascade          | Excluir a conta é soft delete do usuário       |
-| User      | Match | 1 : N         | Cascade          | Toda consulta filtra por `userId`              |
-| Deck      | Match | 1 : N         | Cascade          | Excluir o deck faz soft delete das partidas    |
-| Archetype | Deck  | 1 : N         | Restrito         | Arquétipo nunca é apagado                      |
-| Archetype | Match | 1 : N         | Restrito         | Relação `OpponentArchetype`                    |
-| Match     | Game  | 1 : 1..3      | Cascade          | `PATCH` apaga e recria os jogos numa transação |
+| De        | Para  | Cardinalidade | Ao excluir o pai | Observação                                    |
+| --------- | ----- | ------------- | ---------------- | --------------------------------------------- |
+| User      | Deck  | 1 : N         | Cascade          | Excluir a conta é soft delete do usuário      |
+| User      | Match | 1 : N         | Cascade          | Toda consulta filtra por `userId`             |
+| Deck      | Match | 1 : N         | Cascade          | Excluir o deck faz soft delete das partidas   |
+| Archetype | Deck  | 1 : N         | Restrito         | Arquétipo nunca é apagado                     |
+| Archetype | Match | 0..1 : N      | Restrito         | `OpponentArchetype`; oponente opcional        |
+| Match     | Game  | 1 : 0..3      | Cascade          | Jogos entram um a um; só o último muda ou sai |
 
 ## Restrições e índices
 
@@ -107,13 +107,13 @@ User, Deck e Match usam **soft delete**: excluir grava `deletedAt` e nada sai do
 
 ## Entidades x contratos (`packages/contracts`)
 
-| Entidade  | Entrada (app → API)                             | Saída (API → app)                                    |
-| --------- | ----------------------------------------------- | ---------------------------------------------------- |
-| User      | `RegisterInput`, `LoginInput`                   | `PublicUser`, `AuthResponse`                         |
-| Archetype | —                                               | `ArchetypeRef`, `Archetype`, `ArchetypeListResponse` |
-| Deck      | `DeckInput`, `DeckUpdateInput`, `DeckListQuery` | `Deck` (com `summary`), `DeckListResponse`           |
-| Match     | `MatchInput`, `MatchListQuery`                  | `Match`, `MatchListResponse`                         |
-| Game      | `GameInput` (dentro de `MatchInput.games`)      | `Game` (dentro de `Match.games`)                     |
-| —         | `StatsQuery`                                    | `StatsResponse` (agregado de Match e Game)           |
+| Entidade  | Entrada (app → API)                                      | Saída (API → app)                                    |
+| --------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| User      | `RegisterInput`, `LoginInput`                            | `PublicUser`, `AuthResponse`                         |
+| Archetype | —                                                        | `ArchetypeRef`, `Archetype`, `ArchetypeListResponse` |
+| Deck      | `DeckInput`, `DeckUpdateInput`, `DeckListQuery`          | `Deck` (com `summary`), `DeckListResponse`           |
+| Match     | `MatchCreateInput`, `MatchUpdateInput`, `MatchListQuery` | `Match`, `MatchListResponse`                         |
+| Game      | `GameInput`, `GameUpdateInput`, `GameParams`             | `Game` (dentro de `Match.games`)                     |
+| —         | `StatsQuery`                                             | `StatsResponse` (agregado de Match e Game)           |
 
 Campos que **não** saem da API: `User.passwordHash`, `User.tokenVersion` e `deletedAt`. `Match.result` nunca entra pela API: é sempre calculado por `computeSeriesResult`.

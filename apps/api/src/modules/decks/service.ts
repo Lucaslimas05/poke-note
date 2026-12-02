@@ -33,6 +33,7 @@ function toDeck(deck: DeckWithArchetype, summary: RecordSummary = EMPTY_SUMMARY)
 /**
  * Resumo V-D-E de vários decks numa consulta agregada só.
  * Nunca uma consulta por deck nem `include` de partidas.
+ * Conta só partidas com resultado: as em andamento ficam de fora.
  */
 async function summariesByDeck(
   prisma: PrismaClient,
@@ -44,7 +45,7 @@ async function summariesByDeck(
 
   const rows = await prisma.match.groupBy({
     by: ['deckId', 'result'],
-    where: { userId, deletedAt: null, deckId: { in: deckIds } },
+    where: { userId, deletedAt: null, deckId: { in: deckIds }, result: { not: null } },
     _count: { _all: true },
   });
 

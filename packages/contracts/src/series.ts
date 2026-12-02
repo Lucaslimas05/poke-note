@@ -1,11 +1,10 @@
-import type { z } from 'zod';
-
 import type { GameResult } from './enums.ts';
 
 /**
- * Regras da série (quantidade de jogos, série decidida, resultado), puras e sem dependência de banco.
- * O app usa para saber quando parar de pedir jogos e mostrar o placar ao vivo;
- * a API usa para validar a entrada e gravar `Match.result`. Uma regra, um lugar.
+ * Regras da série (quantidade de jogos, série decidida, tempo esgotado, resultado), puras e sem
+ * dependência de banco. A partida é registrada jogo a jogo, então a série pode estar em andamento
+ * (de 0 jogos até o fim). O app usa estas funções para saber quando parar de pedir jogos e mostrar
+ * o placar ao vivo; a API usa para validar cada operação e gravar `Match.result`. Uma regra, um lugar.
  */
 
 export type BestOf = 1 | 3;
@@ -20,6 +19,7 @@ export type Series = {
 
 export type SeriesScore = { wins: number; losses: number; ties: number };
 
+/** Problema de validação; `path` aponta o campo da partida que causou o problema. */
 export type SeriesIssue = { path: (string | number)[]; message: string };
 
 /** Vitórias necessárias para vencer uma MD3. */
@@ -45,8 +45,9 @@ function hasWinner(score: SeriesScore): boolean {
 }
 
 /**
- * A série acabou e não cabe mais nenhum jogo.
+ * Os jogos já decidiram a série e não cabe mais nenhum jogo.
  * MD1: depois do único jogo. MD3: quando alguém chega a 2 vitórias ou no 3º jogo.
+ * Não considera o tempo esgotado (ver `isSeriesFinished`).
  */
 export function isSeriesOver(series: Pick<Series, 'bestOf' | 'games'>): boolean {
   const { bestOf, games } = series;
@@ -54,44 +55,57 @@ export function isSeriesOver(series: Pick<Series, 'bestOf' | 'games'>): boolean 
   return bestOf === 3 && hasWinner(seriesScore(games));
 }
 
-/** Lista os problemas da série. Vazia = série válida. */
+/**
+ * A partida terminou: os jogos decidiram a série ou a rodada acabou no tempo.
+ * Falso = partida em andamento (`Match.result` vazio).
+ */
+export function isSeriesFinished(series: Series): boolean {
+  return isSeriesOver(series) || (series.endedOnTime && series.games.length > 0);
+}
+
+/**
+ * Lista os problemas de uma série em qualquer estado, inclusive em andamento. Vazia = válida.
+ * A API monta o estado que a operação produziria (jogo alterado, formato novo, tempo esgotado)
+ * e valida com esta função antes de gravar.
+ */
 export function getSeriesIssues(series: Series): SeriesIssue[] {
   const { bestOf, endedOnTime, games } = series;
   const issues: SeriesIssue[] = [];
 
-  // MD1 tem exatamente 1 jogo; MD3 tem de 1 a 3.
-  if (games.length < 1 || games.length > MAX_GAMES[bestOf]) {
+  // Só acontece ao trocar o formato de uma partida que já tem jogos (ex.: MD3 com 2 jogos → MD1).
+  if (games.length > MAX_GAMES[bestOf]) {
     issues.push({
-      path: ['games'],
-      message: bestOf === 1 ? 'MD1 tem exatamente 1 jogo' : 'MD3 tem de 1 a 3 jogos',
+      path: ['bestOf'],
+      message: `A partida já tem ${games.length} jogos; MD${bestOf} aceita no máximo ${MAX_GAMES[bestOf]}`,
     });
     return issues;
   }
 
-  if (bestOf === 1) {
-    // Tempo esgotado em MD1 grava o jogo como TIE.
-    if (endedOnTime && games[0]?.result !== 'TIE') {
-      issues.push({
-        path: ['endedOnTime'],
-        message: 'Tempo esgotado em MD1 exige o jogo como empate',
-      });
-    }
-    return issues;
-  }
-
   // Nenhum jogo depois que a série foi decidida.
-  for (let i = 1; i < games.length; i++) {
-    if (hasWinner(seriesScore(games.slice(0, i)))) {
-      issues.push({
-        path: ['games', i],
-        message: `Jogo ${i + 1} registrado depois de a série já estar decidida`,
-      });
-      return issues;
+  if (bestOf === 3) {
+    for (let i = 1; i < games.length; i++) {
+      if (hasWinner(seriesScore(games.slice(0, i)))) {
+        issues.push({
+          path: ['games', i],
+          message: `Jogo ${i + 1} registrado depois de a série já estar decidida`,
+        });
+        return issues;
+      }
     }
   }
 
-  // Tempo esgotado só vale se ninguém chegou a 2 vitórias.
-  if (endedOnTime && hasWinner(seriesScore(games))) {
+  if (!endedOnTime) return issues;
+
+  if (games.length === 0) {
+    issues.push({ path: ['endedOnTime'], message: 'Tempo esgotado exige ao menos 1 jogo' });
+  } else if (bestOf === 1 && games[0]?.result !== 'TIE') {
+    // Tempo esgotado em MD1: o jogo fica como empate.
+    issues.push({
+      path: ['endedOnTime'],
+      message: 'Tempo esgotado em MD1 exige o jogo como empate',
+    });
+  } else if (bestOf === 3 && hasWinner(seriesScore(games))) {
+    // Tempo esgotado em MD3 só vale se ninguém chegou a 2 vitórias.
     issues.push({
       path: ['endedOnTime'],
       message: 'Tempo esgotado não vale numa série já decidida',
@@ -101,22 +115,25 @@ export function getSeriesIssues(series: Series): SeriesIssue[] {
   return issues;
 }
 
-/** `superRefine` dos schemas de partida: converte os problemas da série em issues do Zod. */
-export function validateSeries(series: Series, ctx: z.RefinementCtx): void {
-  for (const issue of getSeriesIssues(series)) {
-    ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+/** Problemas para adicionar o próximo jogo. Vazia = pode adicionar. */
+export function getAddGameIssues(series: Series): SeriesIssue[] {
+  if (isSeriesFinished(series)) {
+    return [{ path: ['games'], message: 'A partida já terminou; não cabe outro jogo' }];
   }
+  return [];
 }
 
 /**
  * Resultado da série, calculado sempre na API e gravado em `Match.result`.
- * Supõe série válida (ver `getSeriesIssues`).
- * - MD1: o resultado do único jogo (com tempo esgotado, o jogo já é TIE).
- * - MD3: quem tiver mais vitórias de jogo vence; vitórias iguais, TIE.
+ * `null` = partida em andamento. Supõe série válida (ver `getSeriesIssues`).
+ * - MD1: o resultado do único jogo (com tempo esgotado, empate).
+ * - MD3: quem tiver mais vitórias de jogo vence; vitórias iguais, empate.
  *   Cobre 2-0 e 2-1, e também o tempo esgotado com 1-0 (vence quem tem a vitória)
  *   ou 1-1 (empate). Jogos empatados não contam para nenhum lado.
  */
-export function computeSeriesResult(series: Series): GameResult {
+export function computeSeriesResult(series: Series): GameResult | null {
+  if (!isSeriesFinished(series)) return null;
+
   if (series.bestOf === 1) {
     return series.endedOnTime ? 'TIE' : (series.games[0]?.result ?? 'TIE');
   }

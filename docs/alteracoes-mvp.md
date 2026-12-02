@@ -2,9 +2,9 @@
 
 Mudanças decididas durante o desenvolvimento que **substituem** o que está no [documento do MVP](regra-negocio-mvp.md). Quando uma alteração e o documento divergem, vale a alteração.
 
-| #   | Alteração                                                             | Afeta                                         | Status                     |
-| --- | --------------------------------------------------------------------- | --------------------------------------------- | -------------------------- |
-| 1   | [Registro da partida jogo a jogo](#1-registro-da-partida-jogo-a-jogo) | Partidas, jogos, estatísticas, resumo do deck | Decidida, não implementada |
+| #   | Alteração                                                             | Afeta                                         | Status                                                                                                  |
+| --- | --------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | [Registro da partida jogo a jogo](#1-registro-da-partida-jogo-a-jogo) | Partidas, jogos, estatísticas, resumo do deck | Em implementação: banco, contratos e resumo do deck prontos; rotas de partidas e estatísticas pendentes |
 
 Ao implementar, atualizar o status aqui, o [modelo-de-dados.md](modelo-de-dados.md) e o [api-rotas.md](api-rotas.md).
 
@@ -22,7 +22,7 @@ O registro acompanha a partida enquanto ela acontece:
 
 1. **Criar a partida.** O usuário informa o deck, o contexto, o formato (MD1 ou MD3) e, se quiser, notas. O oponente é **opcional**: no começo da rodada o usuário pode ainda não saber qual deck o adversário joga. A data vale "agora" se não vier.
 2. **Adicionar os jogos um a um.** Cada jogo registrado ou corrigido atualiza o jogo e recalcula a partida.
-3. **Completar a partida depois.** O oponente, as notas e o tempo esgotado podem ser preenchidos a qualquer momento.
+3. **Completar ou corrigir a partida depois.** O deck usado, o oponente, as notas e o tempo esgotado podem ser preenchidos ou trocados a qualquer momento.
 
 ### Regras
 
@@ -30,6 +30,13 @@ O registro acompanha a partida enquanto ela acontece:
 
 - O oponente é opcional na criação e continua opcional até o fim: **uma partida pode terminar sem oponente informado**.
 - O nome livre (`opponentCustomName`) só vale com o arquétipo "Outro", como antes.
+- O oponente pode ser trocado ou apagado (voltar a "não informado") a qualquer momento.
+
+**Deck usado**
+
+- O deck da partida pode ser trocado depois de criada, por exemplo para corrigir um deck escolhido errado.
+- O deck novo segue as regras da criação: precisa ser do usuário, não pode estar excluído nem arquivado. Partida antiga de deck arquivado continua válida enquanto o deck não for trocado.
+- Trocar o deck não mexe nos jogos nem no resultado; a partida passa a contar no resumo e nas estatísticas do deck novo.
 
 **Andamento e resultado**
 
@@ -72,16 +79,16 @@ O `Game` não muda. A relação Match → Game passa de "1 a 3" para "0 a 3" jog
 
 Substituem as rotas de partidas da seção 5 do documento.
 
-| Método | Rota                        | O que faz                                                                                                           |
-| ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/matches`                  | Histórico paginado (`page`, `limit`, `inc_total`), mais recente primeiro, com filtros por deck, oponente e contexto |
-| GET    | `/matches/:id`              | Detalhe com os jogos                                                                                                |
-| POST   | `/matches`                  | Cria a partida sem jogos; oponente opcional                                                                         |
-| PATCH  | `/matches/:id`              | Altera só os campos enviados (oponente, notas, data, contexto, formato, tempo esgotado); recalcula o resultado      |
-| DELETE | `/matches/:id`              | Exclui a partida (soft delete)                                                                                      |
-| POST   | `/matches/:id/games`        | Adiciona o próximo jogo                                                                                             |
-| PATCH  | `/matches/:id/games/:index` | Altera o resultado ou quem começou, **só no último jogo**                                                           |
-| DELETE | `/matches/:id/games/:index` | Exclui **só o último jogo**                                                                                         |
+| Método | Rota                        | O que faz                                                                                                            |
+| ------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/matches`                  | Histórico paginado (`page`, `limit`, `inc_total`), mais recente primeiro, com filtros por deck, oponente e contexto  |
+| GET    | `/matches/:id`              | Detalhe com os jogos                                                                                                 |
+| POST   | `/matches`                  | Cria a partida sem jogos; oponente opcional                                                                          |
+| PATCH  | `/matches/:id`              | Altera só os campos enviados (deck, oponente, notas, data, contexto, formato, tempo esgotado); recalcula o resultado |
+| DELETE | `/matches/:id`              | Exclui a partida (soft delete)                                                                                       |
+| POST   | `/matches/:id/games`        | Adiciona o próximo jogo                                                                                              |
+| PATCH  | `/matches/:id/games/:index` | Altera o resultado ou quem começou, **só no último jogo**                                                            |
+| DELETE | `/matches/:id/games/:index` | Exclui **só o último jogo**                                                                                          |
 
 - Toda rota de jogo grava o jogo e recalcula a partida numa transação só.
 - Toda rota de jogo **devolve a partida inteira**, para o app atualizar a tela com uma resposta.
@@ -90,7 +97,7 @@ Substituem as rotas de partidas da seção 5 do documento.
 
 - `MatchInput`, que hoje exige oponente e de 1 a 3 jogos, se divide em:
   - entrada de criação, sem jogos e com oponente opcional;
-  - entrada de alteração parcial.
+  - entrada de alteração parcial, que inclui o deck.
 - `GameInput` passa a ser o corpo das rotas de jogo.
 - `Match.result` e `Match.opponentArchetype` passam a aceitar `null` na resposta.
 - As regras de série deixam de validar "1 a 3 jogos" na entrada e passam a validar cada operação:

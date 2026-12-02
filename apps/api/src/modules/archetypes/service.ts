@@ -43,17 +43,22 @@ export function listActiveArchetypes(
 
 /**
  * Os arquétipos ativos que o usuário mais enfrentou, do mais para o menos enfrentado.
- * Um `groupBy` (contagem no banco) + uma busca pelos ids.
+ * Um `groupBy` (contagem no banco) + uma busca pelos ids. Partidas sem oponente ficam de fora.
  */
 export async function mostFaced(prisma: PrismaClient, userId: string): Promise<Archetype[]> {
   const counts = await prisma.match.groupBy({
     by: ['opponentArchetypeId'],
-    where: { userId, deletedAt: null, opponentArchetype: ACTIVE },
+    where: {
+      userId,
+      deletedAt: null,
+      opponentArchetypeId: { not: null },
+      opponentArchetype: ACTIVE,
+    },
     _count: { opponentArchetypeId: true },
     orderBy: { _count: { opponentArchetypeId: 'desc' } },
     take: MOST_FACED_LIMIT,
   });
-  const ids = counts.map((c) => c.opponentArchetypeId);
+  const ids = counts.map((c) => c.opponentArchetypeId).filter((id): id is string => id !== null);
   const found = await prisma.archetype.findMany({ where: { id: { in: ids } } });
   const byId = new Map(found.map((a) => [a.id, a]));
   return ids.map((id) => byId.get(id)).filter((a): a is Archetype => a !== undefined);
