@@ -1,6 +1,6 @@
 # pokeNote — Diário de Partidas de TCG
 
-Diário de partidas para jogadores competitivos de TCG: registrar partidas rápido e ver a taxa de vitória por matchup. Projeto de portfólio. A especificação completa do MVP está no documento "MVP — Diário de Partidas Pokémon TCG" (link em `docs/regra-negocio-mvp.md`). Mudanças decididas depois do documento ficam em `docs/alteracoes-mvp.md` e prevalecem sobre ele: registrar ali toda alteração de regra combinada, antes de implementar.
+Diário de partidas para jogadores competitivos de TCG: registrar partidas rápido e ver a taxa de vitória por matchup. Projeto de portfólio. A especificação completa do MVP está em `docs/mvp.md` ("MVP — Diário de Partidas Pokémon TCG"); a versão online antiga no claude.ai está desatualizada e não vale mais. Mudanças decididas depois do documento ficam em `docs/alteracoes-mvp.md` e prevalecem sobre ele: registrar ali toda alteração de regra combinada, antes de implementar. Depois de implementada, a alteração é aplicada em `docs/mvp.md` e removida de `alteracoes-mvp.md`.
 
 ## Monorepo (pnpm workspaces)
 

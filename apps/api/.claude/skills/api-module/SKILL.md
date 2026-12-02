@@ -16,7 +16,7 @@ Esqueletos prontos para copiar: [templates.md](templates.md). Exemplos vivos: `s
 3. **Service** em `src/modules/<nome>/service.ts`: mappers, consultas Prisma, regras.
 4. **Routes** em `src/modules/<nome>/routes.ts`: só HTTP (schema, status, chamar o service).
 5. **Registro** em `src/app.ts` com prefixo.
-6. **Docs:** `docs/api-rotas.md` (sumário + seção); se mudou o banco, `docs/modelo-de-dados.md`; se implementou uma alteração, atualizar o status dela em `alteracoes-mvp.md`.
+6. **Docs:** `docs/api-rotas.md` (sumário + seção); se mudou o banco, `docs/modelo-de-dados.md`; se implementou uma alteração, aplicá-la em `docs/mvp.md` e removê-la de `alteracoes-mvp.md`.
 7. **Verificar:** `pnpm typecheck && pnpm lint` na raiz.
 
 ## 1. Contrato (`packages/contracts`)

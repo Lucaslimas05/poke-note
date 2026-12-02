@@ -2,6 +2,8 @@
 
 Nov 27, 2026 · @Lucas
 
+> Atualizado em 2 dez 2026: registro da partida jogo a jogo, estatísticas em três rotas e estatísticas por partida ou por jogo. Mudanças decididas depois disso e ainda não incorporadas ficam em [alteracoes-mvp.md](alteracoes-mvp.md).
+
 ## 1. Visão geral
 
 O MVP é um diário de partidas para jogadores competitivos de Pokémon TCG: registrar cada partida em poucos segundos e ver a taxa de vitória por matchup. Meta: app funcional, API no ar e teste fechado da Play Store iniciado em 10 dias úteis.
@@ -15,7 +17,7 @@ O MVP é um diário de partidas para jogadores competitivos de Pokémon TCG: reg
 - Registrar uma partida MD1 em até 3 toques depois de escolher o oponente; uma MD3 em até 15 segundos.
 - Só o núcleo: conta, decks, partidas e estatísticas. Nada de dados de cartas, imagens ou construtor de deck.
 - App online: toda leitura e escrita passa pela API. Rede ruim é tratada com novas tentativas automáticas, não com banco local.
-- Estatísticas sempre mostram o número de partidas (n). Sem n, a porcentagem engana.
+- Estatísticas sempre mostram o n (partidas ou jogos, conforme a contagem). Sem n, a porcentagem engana.
 - Sem testes automatizados na fase 1; entram na fase 2.
 - Nome e ícone do app sem "Pokémon", sem logos e sem imagens oficiais. Aviso de não afiliação na tela Sobre e na loja.
 
@@ -103,7 +105,7 @@ O MVP tem cinco módulos: conta, arquétipos, decks, partidas e estatísticas. C
 - **RF06** Catálogo de arquétipos fornecido pela API (`GET /archetypes`), populado por seed com os 15 a 20 decks mais jogados do Standard atual, mais "Outro".
 - **RF07** Seletor de arquétipo com busca por nome e alias, mostrando primeiro os 5 arquétipos que o usuário mais enfrentou.
 - **RN04** Arquétipos nunca são apagados, só desativados (`active = false`). Desativados não aparecem no seletor, mas continuam nas partidas antigas e nas estatísticas.
-- **RN05** Ao escolher "Outro", o usuário pode digitar um nome livre (até 40 caracteres), salvo em `opponentCustomName`. Nas estatísticas, partidas "Outro" são agrupadas pelo nome livre normalizado (minúsculas, sem espaços extras).
+- **RN05** Ao escolher "Outro", o usuário pode digitar um nome livre (até 40 caracteres), salvo em `opponentCustomName` e mostrado no histórico e no detalhe. Nas estatísticas, todas as partidas "Outro" formam **um matchup só**, qualquer que seja o nome livre: os nomes livres servem à curadoria do catálogo (abaixo), não ao agrupamento.
 - **RN06** Cada arquétipo guarda `externalId` (identificador do Limitless TCG) para a sincronização futura. No MVP é preenchido à mão no seed, quando conhecido.
 
 **Curadoria do catálogo a partir do "Outro"**
@@ -111,7 +113,7 @@ O MVP tem cinco módulos: conta, arquétipos, decks, partidas e estatísticas. C
 Os nomes livres digitados em "Outro" são a fonte de sugestões de arquétipos novos. Não há botão de sugestão no MVP; a sugestão explícita fica para a fase 3.
 
 - **RN06b** Uma vez por semana, e depois de cada coleção nova, rodar a consulta abaixo. Nomes enfrentados por 3 ou mais usuários diferentes são candidatos a entrar no catálogo.
-- **RN06c** Ao cadastrar um arquétipo novo no seed, rodar o script de mesclagem: as partidas "Outro" com aqueles nomes livres passam a apontar para o arquétipo novo, e os nomes viram `aliases` dele.
+- **RN06c** Ao cadastrar um arquétipo novo no seed, rodar o script de mesclagem: as partidas "Outro" com aqueles nomes livres passam a apontar para o arquétipo novo, e os nomes viram `aliases` dele. A partir daí, essas partidas saem da linha "Outro" das estatísticas e contam no arquétipo novo.
 
 ```sql
 SELECT lower(trim("opponentCustomName")) AS nome,
@@ -151,42 +153,54 @@ await prisma.$transaction([
 - **RF09** Editar nome, arquétipo e lista.
 - **RF10** Arquivar e desarquivar deck.
 - **RF11** Excluir deck, com confirmação.
-- **RF12** Listar decks ativos com resumo: total de partidas, V-D-E e taxa de vitória.
+- **RF12** Listar decks ativos com resumo: total de partidas, V-D-E e taxa de vitória. O resumo conta só partidas com resultado (as em andamento ficam de fora).
 - **RN07** Deck arquivado não aparece no registro de partida, mas continua no histórico e nas estatísticas (com filtro "incluir arquivados").
 - **RN08** Excluir um deck com partidas exige confirmação reforçada e apaga as partidas dele. A tela sugere arquivar em vez de excluir.
 - **RN09** A lista em texto não é interpretada no MVP; só é guardada e exibida, com botão de copiar.
 
 ### 3.4 Partidas
 
-- **RF13** Registrar partida com: deck, arquétipo do oponente, contexto, formato (MD1 ou MD3), jogos, notas (opcional) e data (padrão: agora).
+- **RF13** Registrar a partida **jogo a jogo**, acompanhando a rodada enquanto ela acontece:
+  1. criar a partida com deck, contexto, formato (MD1 ou MD3), oponente (opcional), notas (opcional) e data (padrão: agora), ainda sem jogos;
+  2. adicionar os jogos um a um, cada um salvo ao ser preenchido;
+  3. completar ou corrigir depois: deck, oponente, notas, data, contexto, formato e tempo esgotado podem ser preenchidos ou trocados a qualquer momento.
 - **RF14** Para cada jogo: resultado (vitória, derrota ou empate) e quem começou (eu, oponente ou não sei).
 - **RF15** Marcar "tempo esgotado" (endedOnTime) quando a rodada acabar no tempo. Em MD1 o jogo fica como empate; em MD3 vence quem tiver mais vitórias de jogo (ex.: 1-0), e com vitórias iguais é empate.
 - **RF16** Pré-preenchimento: o formulário abre com o último deck, contexto e formato usados (guardados no aparelho).
 - **RF17** Após salvar, opção "Registrar próxima rodada", que reabre o formulário já preenchido.
 - **RF18** Histórico de partidas em ordem da mais recente, com paginação e filtros por deck e contexto.
-- **RF19** Ver detalhes, editar e excluir uma partida.
+- **RF19** Ver detalhes, editar e excluir uma partida, e alterar ou excluir o último jogo dela.
 - **RN10** Contextos válidos: `TRAINING`, `LOCAL_LEAGUE`, `LEAGUE_CHALLENGE`, `LEAGUE_CUP`, `REGIONAL`, `OTHER`.
-- **RN11** MD1 tem exatamente 1 jogo. MD3 tem de 1 a 3 jogos.
-- **RN12** Numa MD3, o formulário para de pedir jogos quando alguém chega a 2 vitórias. A API rejeita jogos registrados depois que a série já foi decidida.
+- **RN11** MD1 tem no máximo 1 jogo; MD3, no máximo 3. A partida pode ter 0 jogos enquanto está em andamento. O número do jogo (1, 2 ou 3) é definido pela API, na ordem em que os jogos são adicionados.
+- **RN12** A série acaba em MD1 com o jogo registrado e em MD3 quando alguém chega a 2 vitórias ou no 3º jogo. O app para de pedir jogos nesse ponto, e a API rejeita jogo adicionado numa partida que já terminou (pela série ou pelo tempo esgotado).
 - **RN13** Resultado da série (calculado na API, nunca enviado pelo app):
   - MD1: o resultado do único jogo. Com tempo esgotado, o jogo é gravado como empate (TIE) e a API rejeita endedOnTime = true com jogo de vitória ou derrota.
   - MD3: quem tiver mais vitórias de jogo vence (2-0, 2-1 ou, com tempo esgotado, 1-0); vitórias iguais, empate. Jogos empatados não contam para nenhum lado.
   - Com tempo esgotado numa MD3, a regra acima decide (1-0 é vitória; 1-1 é empate). A API rejeita `endedOnTime = true` numa série já decidida (alguém com 2 vitórias).
-- **RN14** O resultado da série é gravado na coluna `result` da partida a cada criação ou edição, para as estatísticas serem consultas simples.
+  - Enquanto a série não acabou e o tempo esgotado não foi marcado, o resultado fica **vazio (`null`)**.
+- **RN14** O resultado da série é gravado na coluna `result` da partida a cada mudança nos jogos, no formato ou no tempo esgotado, para as estatísticas serem consultas simples. **Resultado vazio = partida em andamento**; não existe campo de status separado. Partida abandonada em andamento (sem jogos, ou parada em 1-1) fica no histórico como "em andamento" até o usuário excluir; não há encerramento automático.
 - **RN15** O usuário só vê e altera as próprias partidas e decks. Todo acesso a recurso de outro usuário responde 404.
 - **RN16** Data da partida não pode estar no futuro (tolerância de 5 minutos para relógio do aparelho).
+- **RN21** O oponente é opcional na criação e continua opcional até o fim: uma partida pode terminar sem oponente informado. Ele pode ser trocado ou apagado a qualquer momento; trocar o oponente sem mandar o nome livre apaga o nome antigo.
+- **RN22** O deck da partida pode ser trocado depois de criada. O deck novo precisa ser do usuário, não pode estar excluído nem arquivado (partida antiga de deck arquivado continua válida enquanto o deck não for trocado). Trocar o deck não mexe nos jogos nem no resultado.
+- **RN23** Só o último jogo pode ser alterado ou excluído: evita buracos na sequência e evita que corrigir um jogo do meio invalide os seguintes. Para corrigir um jogo anterior, o usuário exclui os jogos depois dele e registra de novo. Excluir o último jogo recalcula a partida, que pode voltar a ficar em andamento.
+- **RN24** Tempo esgotado exige ao menos 1 jogo. Desmarcá-lo reabre a partida se a série ainda não tiver acabado. Não se exclui jogo de partida com tempo esgotado marcado: o usuário desmarca antes.
+- **RN25** Trocar o formato de uma partida que já tem jogos revalida a série (uma MD3 com 2 jogos não vira MD1).
+- **RN26** Toda operação que quebraria a série responde `VALIDATION_ERROR` com `details` apontando o campo (`/games`, `/index`, `/bestOf`, `/endedOnTime`).
 
 ### 3.5 Estatísticas
 
-- **RF20** Visão geral: total de partidas, V-D-E e taxa de vitória, por todos os decks ou por um deck.
-- **RF21** Tabela de matchups: por arquétipo do oponente, V-D-E, taxa de vitória e n, ordenada por n decrescente.
+- **RF20** Visão geral: total, V-D-E e taxa de vitória, por todos os decks ou por um deck, **por partida ou por jogo**.
+- **RF21** Tabela de matchups: por arquétipo do oponente, V-D-E, taxa de vitória e n, **por partida ou por jogo**, ordenada por n decrescente (desempate pelo id do arquétipo) e paginada.
 - **RF22** Quem começa: taxa de vitória por jogo quando eu começo e quando o oponente começa.
-- **RF23** Filtros: deck, contexto (todos, só treino, só oficiais) e período (últimos 30 dias, 90 dias, tudo).
+- **RF23** Filtros: deck, contexto (todos, só treino, só oficiais), período (últimos 30 dias, 90 dias, tudo) e incluir decks arquivados. A visão geral e os matchups têm ainda a unidade de contagem (por partida ou por jogo).
 - **RF24** Tocar num matchup abre o histórico filtrado por aquele deck e arquétipo.
 - **RN17** Taxa de vitória = vitórias ÷ (vitórias + derrotas + empates), arredondada para inteiro. Empate conta como não vitória.
-- **RN18** Estatísticas de série usam a partida; "quem começa" usa o jogo (cada jogo tem seu próprio início). Jogos com "não sei" ficam de fora dessa conta.
-- **RN19** Com n menor que 5, a linha mostra o selo "poucos dados" e a porcentagem fica em cinza.
+- **RN18** Por partida (padrão), a visão geral e os matchups contam só partidas **com resultado**: uma MD3 vencida por 2-1 conta 1 vitória. Por jogo, contam os jogos de **qualquer partida**, com resultado ou em andamento, cada um como foi registrado: a mesma MD3 conta 2 vitórias e 1 derrota. "Quem começa" é sempre por jogo (cada jogo tem seu próprio início) e conta os jogos de qualquer partida; jogos com "não sei" ficam de fora.
+- **RN19** Com n menor que 5 (partidas ou jogos, conforme a contagem), a linha mostra o selo "poucos dados" e a porcentagem fica em cinza.
 - **RN20** "Oficiais" = todos os contextos exceto `TRAINING` e `OTHER`.
+- **RN27** Matchups ignoram partidas sem oponente; "quem começa" e a visão geral as incluem. Uma partida terminada sem oponente entra no V-D-E do deck, mas em nenhum matchup.
+- **RN28** Filtro por deck: a API aceita qualquer deck do usuário, arquivado ou não, e com deck escolhido as partidas dele entram mesmo sem "incluir arquivados" (que só vale para "todos os decks"). No app, o filtro de deck da aba Estatísticas lista só os decks ativos.
 
 ## 4. Modelo de dados
 
@@ -197,7 +211,7 @@ Cinco tabelas no PostgreSQL. A partida guarda o resultado da série já calculad
 | User | tem muitos Deck e Match | Exclusão em cascata; `tokenVersion` revoga todos os tokens |
 | Archetype | referenciado por Deck e Match | Catálogo global, só desativado |
 | Deck | pertence a User; tem muitos Match | Arquivável |
-| Match | pertence a User, Deck e Archetype (oponente); tem 1 a 3 Game | `result` calculado pela API |
+| Match | pertence a User e Deck, e opcionalmente a Archetype (oponente); tem 0 a 3 Game | `result` calculado pela API; vazio = em andamento |
 | Game | pertence a Match | `index` 1, 2 ou 3 |
 
 **Esboço do `schema.prisma`**
@@ -273,19 +287,19 @@ model Match {
   id                  String       @id @default(uuid())
   userId              String
   deckId              String
-  opponentArchetypeId String
+  opponentArchetypeId String?      // null = oponente não informado
   opponentCustomName  String?
   context             MatchContext
   bestOf              Int          // 1 ou 3
   endedOnTime         Boolean      @default(false)
-  result              GameResult   // calculado pela API (RN13)
+  result              GameResult?  // calculado pela API (RN13); null = em andamento
   notes               String?
   playedAt            DateTime
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
   user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   deck                Deck         @relation(fields: [deckId], references: [id], onDelete: Cascade)
-  opponentArchetype   Archetype    @relation("OpponentArchetype", fields: [opponentArchetypeId], references: [id])
+  opponentArchetype   Archetype?   @relation("OpponentArchetype", fields: [opponentArchetypeId], references: [id], onDelete: Restrict)
   games               Game[]
 
   @@index([userId, playedAt])
@@ -306,11 +320,11 @@ model Game {
 
 **Seed de arquétipos.** Um arquivo `prisma/seed.ts` com um array fixo (`slug`, `name`, `aliases`, `iconNames`, `externalId?`, `sortOrder`), aplicado com upsert por `slug`, mais o registro `outro`. Montar a lista a partir dos resultados recentes de torneios no Limitless TCG.
 
-**Edição de partida.** O `PATCH` substitui todos os jogos da partida numa única transação (apaga e recria) e recalcula `result`. É mais simples que atualizar jogo a jogo.
+**Edição de partida.** A partida é editada por partes: o `PATCH /matches/:id` altera só os campos enviados, e os jogos têm rotas próprias (adicionar o próximo, alterar ou excluir o último). Toda rota de jogo grava o jogo e recalcula `result` numa transação só.
 
 ## 5. Contratos e endpoints da API
 
-São 15 rotas REST com JSON. Todas, exceto as de autenticação pública, exigem `Authorization: Bearer <token>`. Entrada e saída são validadas pelos schemas de `packages/contracts`.
+São 20 rotas REST com JSON. Todas, exceto as de autenticação pública, exigem `Authorization: Bearer <token>`. Entrada e saída são validadas pelos schemas de `packages/contracts`.
 
 | Método | Rota | Auth | Descrição |
 | --- | --- | --- | --- |
@@ -323,12 +337,19 @@ São 15 rotas REST com JSON. Todas, exceto as de autenticação pública, exigem
 | POST | `/decks` | Sim | Cria deck |
 | PATCH | `/decks/:id` | Sim | Edita nome, arquétipo, lista; arquiva ou desarquiva |
 | DELETE | `/decks/:id` | Sim | Exclui deck e partidas dele |
-| GET | `/matches?deckId=&opponentArchetypeId=&context=&cursor=&limit=` | Sim | Histórico paginado por cursor, mais recente primeiro |
+| GET | `/matches?deckId=&opponentArchetypeId=&context=&page=&limit=&inc_total=` | Sim | Histórico paginado, mais recente primeiro |
 | GET | `/matches/:id` | Sim | Detalhe com jogos |
-| POST | `/matches` | Sim | Cria partida com jogos; calcula `result` |
-| PATCH | `/matches/:id` | Sim | Substitui dados e jogos; recalcula `result` |
+| POST | `/matches` | Sim | Cria a partida sem jogos (em andamento); oponente opcional |
+| PATCH | `/matches/:id` | Sim | Altera só os campos enviados (deck, oponente, notas, data, contexto, formato, tempo esgotado); recalcula `result` |
 | DELETE | `/matches/:id` | Sim | Exclui partida |
-| GET | `/stats?deckId=&scope=&period=` | Sim | Visão geral, matchups e quem começa numa resposta só |
+| POST | `/matches/:id/games` | Sim | Adiciona o próximo jogo; recalcula `result`; devolve a partida inteira |
+| PATCH | `/matches/:id/games/:index` | Sim | Altera resultado ou quem começou, só no último jogo; devolve a partida inteira |
+| DELETE | `/matches/:id/games/:index` | Sim | Exclui só o último jogo (recusado com tempo esgotado); devolve a partida inteira |
+| GET | `/stats/overview?deckId=&scope=&period=&includeArchived=&unit=` | Sim | Visão geral: total, V-D-E e taxa de vitória, por partida ou por jogo |
+| GET | `/stats/matchups?(mesmos filtros)&unit=&page=&limit=&inc_total=` | Sim | Matchups por arquétipo do oponente, por partida ou por jogo, paginados |
+| GET | `/stats/turn-order?(mesmos filtros)` | Sim | Quem começa: taxa de vitória por jogo começando ou não |
+
+Cada relatório de estatísticas tem a sua rota, para poder ser removido, mudado de tela ou reaproveitado sem mexer nos outros; a aba Estatísticas chama as três em paralelo com os mesmos filtros.
 
 **Schemas principais em `packages/contracts`**
 
@@ -339,6 +360,7 @@ export const GameResult = z.enum(['WIN','LOSS','TIE']);
 export const WentFirst = z.enum(['ME','OPPONENT','UNKNOWN']);
 export const StatsScope = z.enum(['ALL','TRAINING','OFFICIAL']);
 export const StatsPeriod = z.enum(['30D','90D','ALL']);
+export const StatsUnit = z.enum(['MATCH','GAME']); // contar partidas ou jogos
 
 // auth.ts
 export const RegisterInput = z.object({
@@ -361,36 +383,53 @@ export const DeckInput = z.object({
 });
 export const DeckUpdateInput = DeckInput.partial().extend({ archived: z.boolean().optional() });
 
-// match.ts
-export const GameInput = z.object({ result: GameResult, wentFirst: WentFirst });
-export const MatchInput = z.object({
+// match.ts — partida criada sem jogos; jogos entram um a um
+export const MatchCreateInput = z.object({
   deckId: z.string().uuid(),
-  opponentArchetypeId: z.string().uuid(),
+  opponentArchetypeId: z.string().uuid().optional(),    // oponente opcional
   opponentCustomName: z.string().trim().max(40).optional(),
   context: MatchContext,
   bestOf: z.union([z.literal(1), z.literal(3)]),
-  endedOnTime: z.boolean().default(false),
-  games: z.array(GameInput).min(1).max(3),
   notes: z.string().max(1000).optional(),
+  playedAt: z.coerce.date().optional(),                 // padrão: agora
+});
+export const MatchUpdateInput = z.object({             // só os campos enviados
+  deckId: z.string().uuid(),
+  opponentArchetypeId: z.string().uuid().nullable(),    // null = não informado
+  opponentCustomName: z.string().trim().max(40).nullable(),
+  context: MatchContext,
+  bestOf: z.union([z.literal(1), z.literal(3)]),
+  endedOnTime: z.boolean(),
+  notes: z.string().max(1000).nullable(),
   playedAt: z.coerce.date(),
-}).superRefine(validateSeries); // RN11 e RN12
+}).partial(); // a API revalida a série com os jogos atuais (getSeriesIssues)
+export const GameInput = z.object({ result: GameResult, wentFirst: WentFirst }); // POST /matches/:id/games
+export const GameUpdateInput = GameInput.partial();                               // PATCH do último jogo
+// Resposta Match: result e opponentArchetype aceitam null (em andamento / não informado); games de 0 a 3.
 
-// stats.ts
-export const StatsResponse = z.object({
-  overview: z.object({ total: z.number(), wins: z.number(), losses: z.number(), ties: z.number(), winRate: z.number() }),
-  matchups: z.array(z.object({
-    archetypeId: z.string(), name: z.string(), iconNames: z.array(z.string()),
-    total: z.number(), wins: z.number(), losses: z.number(), ties: z.number(),
-    winRate: z.number(), lowSample: z.boolean(),
-  })),
-  turnOrder: z.object({
-    goingFirst: z.object({ games: z.number(), wins: z.number(), winRate: z.number() }),
-    goingSecond: z.object({ games: z.number(), wins: z.number(), winRate: z.number() }),
-  }),
+// stats.ts — um relatório por rota, mesmos filtros
+export const StatsQuery = z.object({
+  deckId: z.string().uuid().optional(),   // qualquer deck do usuário, arquivado ou não
+  scope: StatsScope.default('ALL'),
+  period: StatsPeriod.default('ALL'),
+  includeArchived: z.coerce.boolean().default(false), // só vale sem deckId
+});
+export const StatsOverviewQuery = StatsQuery.extend({ unit: StatsUnit.default('MATCH') });
+export const StatsMatchupsQuery = StatsOverviewQuery.extend(PageQuery.shape);
+
+const RecordSummary = z.object({ total: z.number(), wins: z.number(), losses: z.number(), ties: z.number(), winRate: z.number() });
+export const StatsOverviewResponse = RecordSummary;   // total = partidas ou jogos, conforme unit
+export const StatsMatchupsResponse = pageOf(RecordSummary.extend({
+  archetype: ArchetypeRef,                            // "Outro" é uma linha só
+  lowSample: z.boolean(),
+}));
+export const StatsTurnOrderResponse = z.object({
+  goingFirst: z.object({ games: z.number(), wins: z.number(), winRate: z.number() }),
+  goingSecond: z.object({ games: z.number(), wins: z.number(), winRate: z.number() }),
 });
 ```
 
-**Funções puras em `contracts`.** Colocar `validateSeries` e `computeSeriesResult` (RN13) em `packages/contracts/src/series.ts`. O app usa para saber quando parar de pedir jogos; a API usa para gravar `result`. Uma regra, um lugar.
+**Funções puras em `contracts`.** As regras da série ficam em `packages/contracts/src/series.ts` e valem para a série em qualquer ponto (de 0 jogos até o fim): `seriesScore` (placar), `isSeriesFinished` (a partida terminou), `getSeriesIssues` (a série resultante de uma operação é válida?), `getAddGameIssues` (cabe outro jogo?), `getRemoveGameIssues` (pode excluir o último jogo?) e `computeSeriesResult` (RN13; `null` = em andamento). O app usa para o placar ao vivo e para habilitar ou não as ações; a API usa para validar cada operação e gravar `result`. Uma regra, um lugar.
 
 **Erros.** Formato `{ code, message, details? }`. Códigos: `VALIDATION_ERROR` (400), `INVALID_CREDENTIALS` (401), `UNAUTHORIZED` (401: token ausente, expirado, inválido ou com `tokenVersion` desatualizado), `NOT_FOUND` (404), `EMAIL_TAKEN` (409), `INTERNAL` (500). Qualquer 401 fora das rotas de login faz o app limpar o token e voltar para o login.
 
@@ -440,37 +479,38 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 - **Layout:**
   - Cabeçalho "Partidas".
   - Linha de filtros em chips roláveis: Deck (todos ou um), Contexto (todos ou um).
-  - Lista agrupada por dia ("Hoje", "Ontem", "23 nov"). Cada item: selo do arquétipo do oponente; nome do oponente em destaque; abaixo, nome do meu deck · contexto · MD1/MD3; à direita, selo do resultado (V verde, D vermelho, E âmbar) e o placar da série (2-1, 1-0); pequeno indicador de quem começou no jogo 1.
+  - Lista agrupada por dia ("Hoje", "Ontem", "23 nov"). Cada item: selo do arquétipo do oponente; nome do oponente em destaque ("Oponente não informado" quando vazio; no "Outro", o nome livre); abaixo, nome do meu deck · contexto · MD1/MD3; à direita, selo do resultado (V verde, D vermelho, E âmbar) e o placar da série (2-1, 1-0), ou o selo neutro **"Em andamento"** com o placar parcial quando a partida ainda não tem resultado; pequeno indicador de quem começou no jogo 1.
   - Rolagem infinita com carregamento no fim.
 - **Estados:** vazio sem decks ("Crie seu primeiro deck para registrar partidas" + botão → T09); vazio com decks ("Nenhuma partida ainda" + botão "Registrar partida" → T05); vazio por filtro ("Nenhuma partida com esses filtros" + "Limpar filtros").
-- **Ações:** tocar no item → T04. Puxar para atualizar.
+- **Ações:** tocar no item → T04 (partida em andamento abre T05 para continuar o registro). Puxar para atualizar.
 
 ### T04 · Detalhe da partida
 
 - **Objetivo:** ver tudo sobre uma partida e corrigí-la.
 - **Layout:**
-  - Cartão de resumo: "Meu deck vs Arquétipo do oponente" com os dois selos, resultado grande (Vitória 2-1), contexto, formato, data e hora.
-  - Lista de jogos: "Jogo 1 · V · Comecei", "Jogo 2 · D · Oponente começou"...
+  - Cartão de resumo: "Meu deck vs Arquétipo do oponente" com os dois selos ("Oponente não informado" quando vazio), resultado grande (Vitória 2-1) ou "Em andamento" com o placar parcial, contexto, formato, data e hora.
+  - Lista de jogos: "Jogo 1 · V · Comecei", "Jogo 2 · D · Oponente começou"...; só o último jogo tem as ações de corrigir e excluir.
   - Selo "Tempo esgotado" quando aplicável.
   - Notas em bloco de texto (se houver).
   - Rodapé com botões "Editar" (secundário) e "Excluir" (texto vermelho).
-- **Ações:** Editar → T05 em modo edição. Excluir → diálogo de confirmação → volta para T03 com aviso "Partida excluída".
+- **Ações:** Editar → T05 em modo edição (partida em andamento: "Continuar registro"). Excluir → diálogo de confirmação → volta para T03 com aviso "Partida excluída".
 
 ### T05 · Registrar / editar partida (modal)
 
-- **Objetivo:** registrar uma partida o mais rápido possível. É a tela mais importante do app.
+- **Objetivo:** registrar uma partida o mais rápido possível, **acompanhando a rodada enquanto ela acontece**. É a tela mais importante do app.
+- **Fluxo:** a partida é criada no servidor assim que o usuário toca no primeiro jogo (com deck, contexto e formato já pré-preenchidos), e cada jogo é salvo ao ser preenchido. Fechar o modal no meio não perde nada: a partida fica "em andamento" no histórico e pode ser continuada. O oponente pode ser escolhido a qualquer momento, inclusive depois do último jogo, ou ficar vazio.
 - **Layout, de cima para baixo:**
-  - Barra superior: "X" para fechar, título "Nova partida" (ou "Editar partida"), botão "Salvar" à direita, desabilitado até o formulário estar válido.
-  - **Meu deck:** campo de seleção com o último deck usado já escolhido.
-  - **Oponente:** campo grande "Escolher arquétipo" que abre T06; depois de escolhido, mostra selo + nome e um "x" para trocar. Se for "Outro", aparece um campo de texto "Nome do deck".
+  - Barra superior: "X" para fechar, título "Nova partida" (ou "Editar partida"), indicador "Salvo" ou "Salvando…" à direita.
+  - **Meu deck:** campo de seleção com o último deck usado já escolhido (só decks ativos).
+  - **Oponente (opcional):** campo grande "Escolher arquétipo" que abre T06; depois de escolhido, mostra selo + nome e um "x" para trocar ou limpar. Se for "Outro", aparece um campo de texto "Nome do deck".
   - **Contexto:** chips em linha rolável (Treino, Liga local, League Challenge, League Cup, Regional, Outro), com o último usado selecionado.
-  - **Formato:** controle segmentado MD1 | MD3, com o último usado selecionado.
-  - **Jogos:** um cartão por jogo. Cada cartão: rótulo "Jogo 1"; três botões grandes lado a lado (V, D, E); abaixo, controle segmentado "Quem começou: Eu | Oponente | Não sei". Em MD3, o cartão seguinte aparece só depois de preencher o anterior, e param de aparecer quando alguém chega a 2 vitórias.
-  - **Placar ao vivo:** linha "Resultado: Vitória 2-1" atualizada a cada toque.
-  - Opção "Tempo esgotado" (switch), visível em MD1 e em MD3 enquanto a série não estiver decidida. Em MD1, ligar o switch marca o jogo como E e desabilita os botões V e D; desligar volta o jogo para vazio.
+  - **Formato:** controle segmentado MD1 | MD3, com o último usado selecionado. Trocar com jogos registrados só é permitido se os jogos couberem no formato novo.
+  - **Jogos:** um cartão por jogo. Cada cartão: rótulo "Jogo 1"; três botões grandes lado a lado (V, D, E); abaixo, controle segmentado "Quem começou: Eu | Oponente | Não sei". O jogo é salvo ao tocar no resultado. Em MD3, o cartão seguinte aparece só depois de preencher o anterior, e param de aparecer quando a série acaba (`getAddGameIssues`). Só o último cartão pode ser corrigido ou excluído; os anteriores ficam travados.
+  - **Placar ao vivo:** linha "Resultado: Vitória 2-1" (ou "Em andamento 1-1") atualizada a cada toque.
+  - Opção "Tempo esgotado" (switch), visível depois do primeiro jogo, em MD1 e em MD3 enquanto a série não estiver decidida. Em MD1, só liga com o jogo como E. Com o switch ligado, excluir o último jogo fica desabilitado até desligar.
   - Seção recolhida "Mais detalhes": data e hora (padrão agora) e Notas (texto multilinha).
-- **Estados:** salvando (botão com carregamento); erro de rede (aviso no topo "Sem conexão. Vamos tentar de novo automaticamente."); fechar com dados preenchidos pede confirmação de descarte.
-- **Após salvar:** fecha o modal e mostra um aviso inferior "Partida salva" com o botão "Próxima rodada", que reabre T05 com deck, contexto e formato iguais e oponente e jogos vazios.
+- **Estados:** salvando (indicador na barra); erro de rede (aviso no topo "Sem conexão. Vamos tentar de novo automaticamente."); erro de série da API mostrado sob o campo apontado em `details`.
+- **Ao terminar:** quando a série acaba, aparece o aviso inferior "Partida salva" com o botão "Próxima rodada", que abre T05 com deck, contexto e formato iguais e oponente e jogos vazios.
 
 ### T06 · Seletor de arquétipo (bottom sheet)
 
@@ -507,10 +547,11 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 
 - **Objetivo:** responder "quanto eu ganho contra cada deck".
 - **Layout:**
-  - Filtros no topo: seletor de deck (Todos os decks ou um); chips de contexto (Tudo | Treino | Oficiais); chips de período (30 dias | 90 dias | Tudo).
-  - Cartão de visão geral: taxa de vitória em número grande, V-D-E e total de partidas; barra horizontal dividida em verde, vermelho e âmbar.
+  - Filtros no topo: seletor de deck (Todos os decks ou um, **só decks ativos**); chips de contexto (Tudo | Treino | Oficiais); chips de período (30 dias | 90 dias | Tudo); chave **"Por partida | Por jogo"** (vale para a visão geral e os matchups).
+  - Cartão de visão geral: taxa de vitória em número grande, V-D-E e total de partidas (ou de jogos); barra horizontal dividida em verde, vermelho e âmbar.
   - Cartão "Quem começa": duas colunas, "Comecei" e "Oponente começou", cada uma com taxa de vitória e número de jogos.
-  - Tabela "Matchups": linhas com selo e nome do arquétipo, V-D-E, n, e uma barra horizontal com a porcentagem ao lado. Linhas com n menor que 5 em cinza com selo "poucos dados". Ordenada por n.
+  - Tabela "Matchups": linhas com selo e nome do arquétipo, V-D-E, n, e uma barra horizontal com a porcentagem ao lado. Linhas com n menor que 5 em cinza com selo "poucos dados". Ordenada por n, com rolagem infinita. "Outro" é uma linha só.
+  - Cada bloco carrega da sua rota (`/stats/overview`, `/stats/turn-order`, `/stats/matchups`), em paralelo e com os mesmos filtros; um bloco com erro não derruba os outros.
 - **Estados:** vazio ("Registre algumas partidas para ver suas estatísticas"); carregando com skeleton dos cartões.
 - **Ações:** tocar numa linha de matchup → T03 filtrada por deck e arquétipo.
 
@@ -584,15 +625,15 @@ Dez dias úteis: quatro de API, cinco de app e um de publicação. É um ponto d
 | --- | --- | --- | --- |
 | 1 | Monorepo e contratos | pnpm workspaces, tsconfig base, ESLint/Prettier; `packages/contracts` com enums, schemas e `computeSeriesResult`; conta no Google Play criada | Seções 2 e 5 |
 | 2 | Banco e autenticação | Fastify + Prisma + Postgres no Docker; schema, migração e seed de arquétipos; register, login, plugin de auth com tokenVersion, renovação por header, `/me`, `DELETE /me`; error-handler | RF01–RF06, RN01–RN03 |
-| 3 | Decks e partidas | CRUD de decks; CRUD de partidas com jogos em transação; cálculo de `result`; paginação por cursor; isolamento por usuário | RF08–RF19, RN07–RN16 |
-| 4 | Estatísticas e deploy | `GET /stats` com SQL agregado; `mostFaced` em `/archetypes`; deploy da API e do Postgres; testar as rotas com Insomnia/Bruno | RF20–RF23, RN17–RN20 |
+| 3 | Decks e partidas | CRUD de decks; partidas criadas sem jogos e jogos adicionados um a um, cada operação em transação; cálculo de `result` (vazio = em andamento); paginação (`page`, `limit`, `inc_total`); isolamento por usuário | RF08–RF19, RN07–RN16, RN21–RN26 |
+| 4 | Estatísticas e deploy | `GET /stats/overview`, `/stats/matchups` e `/stats/turn-order` com agregados, por partida ou por jogo; `mostFaced` em `/archetypes`; deploy da API e do Postgres; testar as rotas com Insomnia/Bruno | RF20–RF23, RN17–RN20, RN27–RN28 |
 | 5 | Base do app | `init` do React Native CLI; Metro com o monorepo; react-native-config; tema; React Navigation (AuthStack + AppTabs); cliente HTTP com token no keychain, leitura do x-renewed-token e logout em 401; T01 e T02 | T01, T02, RF03 |
 | 6 | Decks no app | T07, T08, T09 e T06 (seletor reutilizável) | T06–T09 |
-| 7 | Registro de partida | T05 completa: pré-preenchimento, cartões de jogo, placar ao vivo, tempo esgotado, "Próxima rodada", retry nas mutações | T05, RF13–RF17 |
-| 8 | Histórico e estatísticas | T03 com filtros e rolagem infinita; T04 com editar e excluir; T10 com filtros e navegação para T03 filtrada | T03, T04, T10 |
+| 7 | Registro de partida | T05 completa: criação da partida no primeiro jogo, jogos salvos um a um, oponente a qualquer momento, pré-preenchimento, placar ao vivo, tempo esgotado, "Próxima rodada", retry nas mutações | T05, RF13–RF17 |
+| 8 | Histórico e estatísticas | T03 com filtros, rolagem infinita e selo "em andamento"; T04 com editar e excluir; T10 com as três rotas, chave por partida/por jogo e navegação para T03 filtrada | T03, T04, T10 |
 | 9 | Acabamento | T11, T12, T13; estados vazios, de erro e de carregamento; splash e ícone; assinatura do release e `bundleRelease` de teste; uso real na liga | T11–T13, seção 6.2 |
 | 10 | Publicação | Política de privacidade e página de exclusão; listagem; Segurança dos dados; AAB final no teste fechado; README com arquitetura e decisões | Seção 7 |
 
 **Ordem de cortes se atrasar:** (1) notas da partida, (2) filtro de período nas estatísticas, (3) edição de partida (fica só a exclusão), (4) arquivar deck.
 
-**Folga sem testes.** Sem testes na fase 1, o dia 4 tende a sobrar meio período. Use para escrever o `computeSeriesResult` com cuidado e testar à mão os casos de MD3 (2-0, 2-1, 1-1 com tempo esgotado (empate), 1-0 com tempo esgotado (vitória)).
+**Folga sem testes.** Sem testes na fase 1, o dia 4 tende a sobrar meio período. Use para escrever as regras de série com cuidado e testar à mão os casos de MD3 (2-0, 2-1, 1-1 com tempo esgotado (empate), 1-0 com tempo esgotado (vitória)), além dos de registro jogo a jogo (jogo depois do fim, alterar jogo que não é o último, trocar MD3 com 2 jogos para MD1, excluir jogo com tempo esgotado).
