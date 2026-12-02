@@ -26,3 +26,7 @@ export type StatsScope = z.infer<typeof StatsScope>;
 /** Filtro de período nas estatísticas. */
 export const StatsPeriod = z.enum(['30D', '90D', 'ALL']);
 export type StatsPeriod = z.infer<typeof StatsPeriod>;
+
+/** Unidade de contagem da visão geral e dos matchups: partidas (séries) ou jogos. */
+export const StatsUnit = z.enum(['MATCH', 'GAME']);
+export type StatsUnit = z.infer<typeof StatsUnit>;

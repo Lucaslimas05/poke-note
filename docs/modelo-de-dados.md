@@ -107,13 +107,13 @@ User, Deck e Match usam **soft delete**: excluir grava `deletedAt` e nada sai do
 
 ## Entidades x contratos (`packages/contracts`)
 
-| Entidade  | Entrada (app → API)                                      | Saída (API → app)                                    |
-| --------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| User      | `RegisterInput`, `LoginInput`                            | `PublicUser`, `AuthResponse`                         |
-| Archetype | —                                                        | `ArchetypeRef`, `Archetype`, `ArchetypeListResponse` |
-| Deck      | `DeckInput`, `DeckUpdateInput`, `DeckListQuery`          | `Deck` (com `summary`), `DeckListResponse`           |
-| Match     | `MatchCreateInput`, `MatchUpdateInput`, `MatchListQuery` | `Match`, `MatchListResponse`                         |
-| Game      | `GameInput`, `GameUpdateInput`, `GameParams`             | `Game` (dentro de `Match.games`)                     |
-| —         | `StatsQuery`                                             | `StatsResponse` (agregado de Match e Game)           |
+| Entidade  | Entrada (app → API)                                      | Saída (API → app)                                                                                      |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| User      | `RegisterInput`, `LoginInput`                            | `PublicUser`, `AuthResponse`                                                                           |
+| Archetype | —                                                        | `ArchetypeRef`, `Archetype`, `ArchetypeListResponse`                                                   |
+| Deck      | `DeckInput`, `DeckUpdateInput`, `DeckListQuery`          | `Deck` (com `summary`), `DeckListResponse`                                                             |
+| Match     | `MatchCreateInput`, `MatchUpdateInput`, `MatchListQuery` | `Match`, `MatchListResponse`                                                                           |
+| Game      | `GameInput`, `GameUpdateInput`, `GameParams`             | `Game` (dentro de `Match.games`)                                                                       |
+| —         | `StatsQuery`                                             | `StatsOverviewResponse`, `StatsMatchupsResponse`, `StatsTurnOrderResponse` (agregados de Match e Game) |
 
 Campos que **não** saem da API: `User.passwordHash`, `User.tokenVersion` e `deletedAt`. `Match.result` nunca entra pela API: é sempre calculado por `computeSeriesResult`.

@@ -12,6 +12,7 @@ import archetypesRoutes from './modules/archetypes/routes.js';
 import authRoutes from './modules/auth/routes.js';
 import decksRoutes from './modules/decks/routes.js';
 import matchesRoutes from './modules/matches/routes.js';
+import statsRoutes from './modules/stats/routes.js';
 import usersRoutes from './modules/users/routes.js';
 import auth from './plugins/auth.js';
 import errorHandler from './plugins/error-handler.js';
@@ -49,6 +50,7 @@ export async function buildApp() {
   await app.register(archetypesRoutes, { prefix: '/archetypes' });
   await app.register(decksRoutes, { prefix: '/decks' });
   await app.register(matchesRoutes, { prefix: '/matches' });
+  await app.register(statsRoutes, { prefix: '/stats' });
 
   return app;
 }

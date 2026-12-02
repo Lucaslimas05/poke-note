@@ -9,25 +9,28 @@ Referência das rotas da API para quem consome (app mobile, testes no Bruno/Inso
 
 ## Sumário
 
-| Módulo                    | Método | Rota                        | Auth |
-| ------------------------- | ------ | --------------------------- | ---- |
-| [Auth](#auth)             | POST   | `/auth/register`            | Não  |
-| [Auth](#auth)             | POST   | `/auth/login`               | Não  |
-| [Usuário](#usuário)       | GET    | `/me`                       | Sim  |
-| [Usuário](#usuário)       | DELETE | `/me`                       | Sim  |
-| [Arquétipos](#arquétipos) | GET    | `/archetypes`               | Sim  |
-| [Decks](#decks)           | GET    | `/decks`                    | Sim  |
-| [Decks](#decks)           | POST   | `/decks`                    | Sim  |
-| [Decks](#decks)           | PATCH  | `/decks/:id`                | Sim  |
-| [Decks](#decks)           | DELETE | `/decks/:id`                | Sim  |
-| [Partidas](#partidas)     | GET    | `/matches`                  | Sim  |
-| [Partidas](#partidas)     | GET    | `/matches/:id`              | Sim  |
-| [Partidas](#partidas)     | POST   | `/matches`                  | Sim  |
-| [Partidas](#partidas)     | PATCH  | `/matches/:id`              | Sim  |
-| [Partidas](#partidas)     | DELETE | `/matches/:id`              | Sim  |
-| [Partidas](#partidas)     | POST   | `/matches/:id/games`        | Sim  |
-| [Partidas](#partidas)     | PATCH  | `/matches/:id/games/:index` | Sim  |
-| [Partidas](#partidas)     | DELETE | `/matches/:id/games/:index` | Sim  |
+| Módulo                        | Método | Rota                        | Auth |
+| ----------------------------- | ------ | --------------------------- | ---- |
+| [Auth](#auth)                 | POST   | `/auth/register`            | Não  |
+| [Auth](#auth)                 | POST   | `/auth/login`               | Não  |
+| [Usuário](#usuário)           | GET    | `/me`                       | Sim  |
+| [Usuário](#usuário)           | DELETE | `/me`                       | Sim  |
+| [Arquétipos](#arquétipos)     | GET    | `/archetypes`               | Sim  |
+| [Decks](#decks)               | GET    | `/decks`                    | Sim  |
+| [Decks](#decks)               | POST   | `/decks`                    | Sim  |
+| [Decks](#decks)               | PATCH  | `/decks/:id`                | Sim  |
+| [Decks](#decks)               | DELETE | `/decks/:id`                | Sim  |
+| [Partidas](#partidas)         | GET    | `/matches`                  | Sim  |
+| [Partidas](#partidas)         | GET    | `/matches/:id`              | Sim  |
+| [Partidas](#partidas)         | POST   | `/matches`                  | Sim  |
+| [Partidas](#partidas)         | PATCH  | `/matches/:id`              | Sim  |
+| [Partidas](#partidas)         | DELETE | `/matches/:id`              | Sim  |
+| [Partidas](#partidas)         | POST   | `/matches/:id/games`        | Sim  |
+| [Partidas](#partidas)         | PATCH  | `/matches/:id/games/:index` | Sim  |
+| [Partidas](#partidas)         | DELETE | `/matches/:id/games/:index` | Sim  |
+| [Estatísticas](#estatísticas) | GET    | `/stats/overview`           | Sim  |
+| [Estatísticas](#estatísticas) | GET    | `/stats/matchups`           | Sim  |
+| [Estatísticas](#estatísticas) | GET    | `/stats/turn-order`         | Sim  |
 
 ## Convenções
 
@@ -628,3 +631,108 @@ Exclui **só o último jogo** e recalcula a partida, que pode voltar a ficar em 
 **Resposta `200`:** a partida inteira, sem o jogo excluído.
 
 **Erros:** `400 VALIDATION_ERROR` (não é o último jogo, em `/index`; tempo esgotado marcado, em `/endedOnTime`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (partida ou jogo não existe)
+
+## Estatísticas
+
+Três relatórios, um por rota, todos com os **mesmos filtros** (`StatsQuery`). A visão geral e os matchups contam por partida ou por jogo (`unit`); os matchups também são paginados. A aba Estatísticas chama as três em paralelo com a mesma query.
+
+**O que entra na conta.** Partidas do usuário, não excluídas e com os filtros. Por partida (padrão), só as **com resultado**: partidas em andamento (`result: null`) ficam de fora. Por jogo (`unit=GAME`), contam os jogos de qualquer partida, inclusive em andamento. "Quem começa" também conta os jogos de qualquer partida, inclusive em andamento.
+
+| Query             | Tipo    | Regras                                                                                                                                              |
+| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deckId`          | uuid    | opcional; só as partidas desse deck, **arquivado ou não** (com `deckId`, o `includeArchived` não se aplica). No app, o filtro lista só decks ativos |
+| `scope`           | enum    | opcional, padrão `ALL`; `TRAINING` = só treino; `OFFICIAL` = todos os contextos exceto `TRAINING` e `OTHER`                                         |
+| `period`          | enum    | opcional, padrão `ALL`; `30D` ou `90D` = últimos 30 ou 90 dias pela data da partida (`playedAt`)                                                    |
+| `includeArchived` | boolean | opcional, padrão `false`; sem `deckId`, `true` inclui as partidas dos decks arquivados                                                              |
+
+- `winRate` é inteiro de 0 a 100 (vitórias ÷ total; empate conta como não vitória). Sem dados, tudo `0`.
+- Sempre mostre o n (`total` ou `games`) junto da porcentagem.
+
+**Erros (as três rotas):** `400 VALIDATION_ERROR` (filtro inválido; deck inexistente, excluído ou de outro usuário, em `/deckId`) · `401 UNAUTHORIZED`
+
+### GET `/stats/overview`
+
+Total, V-D-E e taxa de vitória, **por partida ou por jogo** (`unit`).
+
+- **Auth:** sim
+- **Schemas:** query `StatsOverviewQuery` · resposta `StatsOverviewResponse`
+
+| Query                   | Tipo | Regras                                                                                                                                                                                                                              |
+| ----------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| filtros de estatísticas |      | `deckId`, `scope`, `period`, `includeArchived`, como acima                                                                                                                                                                          |
+| `unit`                  | enum | opcional, padrão `MATCH`. `MATCH` conta partidas com resultado (MD3 2-1 = 1 vitória). `GAME` conta os jogos de **qualquer partida, com resultado ou em andamento** (MD3 2-1 = 2 vitórias e 1 derrota); `total` vira número de jogos |
+
+**Requisição:** `GET /stats/overview?scope=OFFICIAL&period=90D&unit=GAME`
+
+**Resposta `200`**
+
+```json
+{ "total": 42, "wins": 25, "losses": 14, "ties": 3, "winRate": 60 }
+```
+
+### GET `/stats/matchups`
+
+V-D-E e taxa de vitória por arquétipo do oponente, **por partida ou por jogo** (`unit`), paginado. Veja [Paginação](#paginação). Ordem: `total` decrescente, com desempate pelo id do arquétipo (estável, mas não alfabético).
+
+- **Auth:** sim
+- **Schemas:** query `StatsMatchupsQuery` · resposta `StatsMatchupsResponse`
+
+| Query                        | Tipo | Regras                                                                                                        |
+| ---------------------------- | ---- | ------------------------------------------------------------------------------------------------------------- |
+| filtros de estatísticas      |      | `deckId`, `scope`, `period`, `includeArchived`, como acima                                                    |
+| `unit`                       | enum | opcional, padrão `MATCH`; igual ao da [visão geral](#get-statsoverview). Com `GAME`, conta e ordena por jogos |
+| `page`, `limit`, `inc_total` |      | veja [Paginação](#paginação); `total` = quantos arquétipos foram enfrentados com os filtros                   |
+
+**Requisição:** `GET /stats/matchups?deckId=0eb8b345-8fca-40e2-bd12-fc11c35414bc&page=1&limit=20&inc_total=true`
+
+**Resposta `200`**
+
+```json
+{
+  "items": [
+    {
+      "archetype": {
+        "id": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+        "slug": "gardevoir-ex",
+        "name": "Gardevoir ex",
+        "iconNames": ["gardevoir"]
+      },
+      "total": 12,
+      "wins": 8,
+      "losses": 3,
+      "ties": 1,
+      "winRate": 67,
+      "lowSample": false
+    }
+  ],
+  "total": 1,
+  "nextPage": null
+}
+```
+
+- Partidas **sem oponente** não entram em nenhuma linha (mas entram na visão geral e em quem começa).
+- Todas as partidas contra **"Outro"** formam **uma linha só** (`slug: "outro"`), qualquer que seja o nome livre.
+- Arquétipos desativados continuam aparecendo nas partidas antigas.
+- `lowSample: true` quando `total` é menor que 5 (partidas ou jogos, conforme o `unit`): mostre o selo "poucos dados" e a porcentagem em cinza.
+- Tocar numa linha abre o histórico filtrado: `GET /matches?deckId=…&opponentArchetypeId=…`.
+
+### GET `/stats/turn-order`
+
+Taxa de vitória **por jogo** (não por série) quando eu começo e quando o oponente começa.
+
+- **Auth:** sim
+- **Schemas:** query `StatsQuery` · resposta `StatsTurnOrderResponse`
+
+**Requisição:** `GET /stats/turn-order?period=30D`
+
+**Resposta `200`**
+
+```json
+{
+  "goingFirst": { "games": 50, "wins": 31, "winRate": 62 },
+  "goingSecond": { "games": 47, "wins": 22, "winRate": 47 }
+}
+```
+
+- Usa os jogos de **toda partida, com resultado ou em andamento**, mesmo sem oponente.
+- Jogos com quem começou "não sei" (`UNKNOWN`) ficam de fora.
