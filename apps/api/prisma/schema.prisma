@@ -8,8 +8,6 @@ datasource db {
   provider = "postgresql"
 }
 
-// Enums espelham packages/contracts/src/enums.ts: mudou lá, muda aqui.
-
 /// Onde a partida aconteceu.
 enum MatchContext {
   TRAINING
@@ -37,7 +35,6 @@ enum WentFirst {
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   displayName  String
-  /// Salvo sem espaços e em minúsculas. Único só entre contas ativas (índice parcial abaixo).
   email        String
   /// Hash argon2.
   passwordHash String
@@ -45,7 +42,6 @@ model User {
   tokenVersion Int       @default(0)
   createdAt    DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
-  /// Preenchido = excluído (soft delete); toda consulta filtra deletedAt: null.
   deletedAt    DateTime? @db.Timestamptz(3)
 
   decks   Deck[]
@@ -86,15 +82,16 @@ model Deck {
   listText    String?
   /// Preenchido = arquivado (some do registro de partida, continua no histórico).
   archivedAt  DateTime? @db.Timestamptz(3)
+  isActive    Boolean   @default(false)
   createdAt   DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
-  /// Preenchido = excluído (soft delete); toda consulta filtra deletedAt: null.
   deletedAt   DateTime? @db.Timestamptz(3)
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   archetype Archetype @relation(fields: [archetypeId], references: [id])
   matches   Match[]
 
+  @@unique([userId], map: "Deck_userId_active_key", where: { isActive: true })
   @@index([userId, deletedAt, archivedAt])
   @@index([archetypeId])
 }
@@ -104,9 +101,7 @@ model Match {
   id                  String       @id @default(uuid()) @db.Uuid
   userId              String       @db.Uuid
   deckId              String       @db.Uuid
-  /// Null = oponente não informado (opcional do início ao fim da partida).
   opponentArchetypeId String?      @db.Uuid
-  /// Nome livre, só com o arquétipo "outro".
   opponentCustomName  String?
   context             MatchContext
   /// 1 ou 3 (validado pelos contratos).
@@ -119,7 +114,6 @@ model Match {
   playedAt            DateTime     @db.Timestamptz(3)
   createdAt           DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime     @updatedAt @db.Timestamptz(3)
-  /// Preenchido = excluído (soft delete); toda consulta filtra deletedAt: null.
   deletedAt           DateTime?    @db.Timestamptz(3)
 
   user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)

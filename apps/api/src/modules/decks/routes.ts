@@ -9,7 +9,7 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import { createDeck, deleteDeck, listDecks, updateDeck } from './service.js';
+import { activateDeck, createDeck, deleteDeck, listDecks, updateDeck } from './service.js';
 
 const decksRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('preHandler', app.authenticate);
@@ -34,6 +34,12 @@ const decksRoutes: FastifyPluginAsyncZod = async (app) => {
     { schema: { params: IdParams, body: DeckUpdateInput, response: { 200: Deck } } },
     async (request) =>
       updateDeck(app.prisma, request.currentUser.id, request.params.id, request.body),
+  );
+
+  app.post(
+    '/:id/activate',
+    { schema: { params: IdParams, response: { 200: Deck } } },
+    async (request) => activateDeck(app.prisma, request.currentUser.id, request.params.id),
   );
 
   app.delete(

@@ -41,7 +41,8 @@ erDiagram
         uuid archetypeId FK
         String name "até 40 caracteres"
         String listText "opcional, até 5000"
-        DateTime archivedAt "null = ativo"
+        DateTime archivedAt "null = não arquivado"
+        Boolean isActive "deck selecionado, no máximo um por usuário"
         DateTime createdAt
         DateTime updatedAt
         DateTime deletedAt "soft delete, null = existe"
@@ -91,7 +92,8 @@ User, Deck e Match usam **soft delete**: excluir grava `deletedAt` e nada sai do
 - `User.email` único só entre contas ativas (índice parcial `WHERE "deletedAt" IS NULL`).
 - `Archetype.slug` único; `(externalSource, externalId)` único.
 - `Game (matchId, index)` único.
-- `Deck (userId, deletedAt, archivedAt)`: lista de decks ativos ou arquivados.
+- `Deck.userId` único entre os decks com `isActive = true` (índice parcial `Deck_userId_active_key`, `WHERE "isActive" = true`): no máximo um deck ativo por usuário. O deck ativo nunca está arquivado nem excluído: arquivar ou excluir desmarca `isActive`.
+- `Deck (userId, deletedAt, archivedAt)`: lista de decks não arquivados ou arquivados.
 - `Match (userId, deletedAt, playedAt)`: histórico paginado, mais recente primeiro.
 - `Match (userId, opponentArchetypeId)`: os arquétipos mais enfrentados.
 - Índices nas chaves estrangeiras (`Deck.archetypeId`, `Match.deckId`, `Match.opponentArchetypeId`).

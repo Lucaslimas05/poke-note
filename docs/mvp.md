@@ -153,10 +153,17 @@ await prisma.$transaction([
 - **RF09** Editar nome, arquétipo e lista.
 - **RF10** Arquivar e desarquivar deck.
 - **RF11** Excluir deck, com confirmação.
-- **RF12** Listar decks ativos com resumo: total de partidas, V-D-E e taxa de vitória. O resumo conta só partidas com resultado (as em andamento ficam de fora).
+- **RF12** Listar decks não arquivados com resumo: total de partidas, V-D-E e taxa de vitória. O resumo conta só partidas com resultado (as em andamento ficam de fora).
 - **RN07** Deck arquivado não aparece no registro de partida, mas continua no histórico e nas estatísticas (com filtro "incluir arquivados").
 - **RN08** Excluir um deck com partidas exige confirmação reforçada e apaga as partidas dele. A tela sugere arquivar em vez de excluir.
 - **RN09** A lista em texto não é interpretada no MVP; só é guardada e exibida, com botão de copiar.
+- **RF25** Definir um deck como o **deck ativo** (o deck "selecionado"). Ele já vem escolhido no registro de partida, no filtro de deck do histórico e no filtro de deck das estatísticas; o usuário pode trocar o filtro para outro deck ou "Todos".
+- **RN29** Deck ativo ("ativo" aqui é o selecionado, não o oposto de arquivado):
+  - no máximo um por usuário (`Deck.isActive` com índice único parcial por usuário), nunca arquivado nem excluído;
+  - com pelo menos um deck não arquivado, sempre há um ativo: o primeiro deck criado vira o ativo, e o mesmo vale para um deck criado ou desarquivado quando não há ativo; arquivar ou excluir o ativo passa o posto para o deck não arquivado mais recente; sem nenhum deck não arquivado, ninguém fica ativo;
+  - só muda por ação do usuário ou pela regra acima: registrar uma partida com outro deck, ou trocar o deck de uma partida, não muda o ativo;
+  - ativar um deck arquivado é rejeitado;
+  - o app descobre o ativo pelo campo `isActive` da lista de decks (`/me` e `/login` não trazem o ativo) e recarrega a lista depois de criar, arquivar, desarquivar ou excluir um deck.
 
 ### 3.4 Partidas
 
@@ -166,7 +173,7 @@ await prisma.$transaction([
   3. completar ou corrigir depois: deck, oponente, notas, data, contexto, formato e tempo esgotado podem ser preenchidos ou trocados a qualquer momento.
 - **RF14** Para cada jogo: resultado (vitória, derrota ou empate) e quem começou (eu, oponente ou não sei).
 - **RF15** Marcar "tempo esgotado" (endedOnTime) quando a rodada acabar no tempo. Em MD1 o jogo fica como empate; em MD3 vence quem tiver mais vitórias de jogo (ex.: 1-0), e com vitórias iguais é empate.
-- **RF16** Pré-preenchimento: o formulário abre com o último deck, contexto e formato usados (guardados no aparelho).
+- **RF16** Pré-preenchimento: o formulário abre com o deck ativo e com o último contexto e formato usados (guardados no aparelho).
 - **RF17** Após salvar, opção "Registrar próxima rodada", que reabre o formulário já preenchido.
 - **RF18** Histórico de partidas em ordem da mais recente, com paginação e filtros por deck e contexto.
 - **RF19** Ver detalhes, editar e excluir uma partida, e alterar ou excluir o último jogo dela.
@@ -200,7 +207,7 @@ await prisma.$transaction([
 - **RN19** Com n menor que 5 (partidas ou jogos, conforme a contagem), a linha mostra o selo "poucos dados" e a porcentagem fica em cinza.
 - **RN20** "Oficiais" = todos os contextos exceto `TRAINING` e `OTHER`.
 - **RN27** Matchups ignoram partidas sem oponente; "quem começa" e a visão geral as incluem. Uma partida terminada sem oponente entra no V-D-E do deck, mas em nenhum matchup.
-- **RN28** Filtro por deck: a API aceita qualquer deck do usuário, arquivado ou não, e com deck escolhido as partidas dele entram mesmo sem "incluir arquivados" (que só vale para "todos os decks"). No app, o filtro de deck da aba Estatísticas lista só os decks ativos.
+- **RN28** Filtro por deck: a API aceita qualquer deck do usuário, arquivado ou não, e com deck escolhido as partidas dele entram mesmo sem "incluir arquivados" (que só vale para "todos os decks"). No app, o filtro de deck da aba Estatísticas lista só os decks não arquivados.
 
 ## 4. Modelo de dados
 
@@ -210,7 +217,7 @@ Cinco tabelas no PostgreSQL. A partida guarda o resultado da série já calculad
 | --- | --- | --- |
 | User | tem muitos Deck e Match | Exclusão em cascata; `tokenVersion` revoga todos os tokens |
 | Archetype | referenciado por Deck e Match | Catálogo global, só desativado |
-| Deck | pertence a User; tem muitos Match | Arquivável |
+| Deck | pertence a User; tem muitos Match | Arquivável; `isActive` marca o deck ativo (no máximo um por usuário) |
 | Match | pertence a User e Deck, e opcionalmente a Archetype (oponente); tem 0 a 3 Game | `result` calculado pela API; vazio = em andamento |
 | Game | pertence a Match | `index` 1, 2 ou 3 |
 
@@ -274,12 +281,14 @@ model Deck {
   name        String
   listText    String?
   archivedAt  DateTime?
+  isActive    Boolean   @default(false) // deck ativo; no máximo um por usuário
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   archetype   Archetype @relation(fields: [archetypeId], references: [id])
   matches     Match[]
 
+  @@unique([userId], where: { isActive: true })
   @@index([userId, archivedAt])
 }
 
@@ -336,6 +345,7 @@ São 20 rotas REST com JSON. Todas, exceto as de autenticação pública, exigem
 | GET | `/decks?includeArchived=` | Sim | Decks com resumo V-D-E |
 | POST | `/decks` | Sim | Cria deck |
 | PATCH | `/decks/:id` | Sim | Edita nome, arquétipo, lista; arquiva ou desarquiva |
+| POST | `/decks/:id/activate` | Sim | Torna o deck o ativo do usuário |
 | DELETE | `/decks/:id` | Sim | Exclui deck e partidas dele |
 | GET | `/matches?deckId=&opponentArchetypeId=&context=&page=&limit=&inc_total=` | Sim | Histórico paginado, mais recente primeiro |
 | GET | `/matches/:id` | Sim | Detalhe com jogos |
@@ -478,7 +488,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 - **Objetivo:** ver e encontrar partidas registradas.
 - **Layout:**
   - Cabeçalho "Partidas".
-  - Linha de filtros em chips roláveis: Deck (todos ou um), Contexto (todos ou um).
+  - Linha de filtros em chips roláveis: Deck (todos ou um; abre no deck ativo), Contexto (todos ou um).
   - Lista agrupada por dia ("Hoje", "Ontem", "23 nov"). Cada item: selo do arquétipo do oponente; nome do oponente em destaque ("Oponente não informado" quando vazio; no "Outro", o nome livre); abaixo, nome do meu deck · contexto · MD1/MD3; à direita, selo do resultado (V verde, D vermelho, E âmbar) e o placar da série (2-1, 1-0), ou o selo neutro **"Em andamento"** com o placar parcial quando a partida ainda não tem resultado; pequeno indicador de quem começou no jogo 1.
   - Rolagem infinita com carregamento no fim.
 - **Estados:** vazio sem decks ("Crie seu primeiro deck para registrar partidas" + botão → T09); vazio com decks ("Nenhuma partida ainda" + botão "Registrar partida" → T05); vazio por filtro ("Nenhuma partida com esses filtros" + "Limpar filtros").
@@ -501,7 +511,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 - **Fluxo:** a partida é criada no servidor assim que o usuário toca no primeiro jogo (com deck, contexto e formato já pré-preenchidos), e cada jogo é salvo ao ser preenchido. Fechar o modal no meio não perde nada: a partida fica "em andamento" no histórico e pode ser continuada. O oponente pode ser escolhido a qualquer momento, inclusive depois do último jogo, ou ficar vazio.
 - **Layout, de cima para baixo:**
   - Barra superior: "X" para fechar, título "Nova partida" (ou "Editar partida"), indicador "Salvo" ou "Salvando…" à direita.
-  - **Meu deck:** campo de seleção com o último deck usado já escolhido (só decks ativos).
+  - **Meu deck:** campo de seleção com o deck ativo já escolhido (só decks não arquivados).
   - **Oponente (opcional):** campo grande "Escolher arquétipo" que abre T06; depois de escolhido, mostra selo + nome e um "x" para trocar ou limpar. Se for "Outro", aparece um campo de texto "Nome do deck".
   - **Contexto:** chips em linha rolável (Treino, Liga local, League Challenge, League Cup, Regional, Outro), com o último usado selecionado.
   - **Formato:** controle segmentado MD1 | MD3, com o último usado selecionado. Trocar com jogos registrados só é permitido se os jogos couberem no formato novo.
@@ -522,7 +532,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 ### T07 · Lista de decks (aba Decks)
 
 - **Objetivo:** ver e gerenciar os decks.
-- **Layout:** cabeçalho "Decks" com botão "+" à direita; lista de cartões, cada um com selo do arquétipo, nome do deck, arquétipo em texto menor, e uma linha de números "24 partidas · 14-8-2 · 58%"; no fim da lista, link "Ver arquivados (3)".
+- **Layout:** cabeçalho "Decks" com botão "+" à direita; lista de cartões, cada um com selo do arquétipo, nome do deck, arquétipo em texto menor, selo "Ativo" no deck ativo, e uma linha de números "24 partidas · 14-8-2 · 58%"; no fim da lista, link "Ver arquivados (3)".
 - **Estados:** vazio ("Você ainda não tem decks" + "Criar deck").
 - **Ações:** tocar → T08. "+" → T09.
 
@@ -530,7 +540,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 
 - **Objetivo:** ver o desempenho de um deck e a lista dele.
 - **Layout:**
-  - Cabeçalho com selo, nome e arquétipo; menu "..." com Editar, Arquivar/Desarquivar, Excluir.
+  - Cabeçalho com selo, nome e arquétipo; menu "..." com Definir como ativo (deck não arquivado que ainda não é o ativo), Editar, Arquivar/Desarquivar, Excluir.
   - Faixa de números: Partidas, V-D-E, Taxa de vitória.
   - Atalho "Ver estatísticas deste deck" → T10 já filtrada.
   - Bloco "Lista" com o texto em fonte monoespaçada, recolhido em 8 linhas, com "Expandir" e "Copiar".
@@ -547,7 +557,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 
 - **Objetivo:** responder "quanto eu ganho contra cada deck".
 - **Layout:**
-  - Filtros no topo: seletor de deck (Todos os decks ou um, **só decks ativos**); chips de contexto (Tudo | Treino | Oficiais); chips de período (30 dias | 90 dias | Tudo); chave **"Por partida | Por jogo"** (vale para a visão geral e os matchups).
+  - Filtros no topo: seletor de deck (Todos os decks ou um, **só decks não arquivados**; abre no deck ativo); chips de contexto (Tudo | Treino | Oficiais); chips de período (30 dias | 90 dias | Tudo); chave **"Por partida | Por jogo"** (vale para a visão geral e os matchups).
   - Cartão de visão geral: taxa de vitória em número grande, V-D-E e total de partidas (ou de jogos); barra horizontal dividida em verde, vermelho e âmbar.
   - Cartão "Quem começa": duas colunas, "Comecei" e "Oponente começou", cada uma com taxa de vitória e número de jogos.
   - Tabela "Matchups": linhas com selo e nome do arquétipo, V-D-E, n, e uma barra horizontal com a porcentagem ao lado. Linhas com n menor que 5 em cinza com selo "poucos dados". Ordenada por n, com rolagem infinita. "Outro" é uma linha só.

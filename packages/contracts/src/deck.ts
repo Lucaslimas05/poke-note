@@ -25,13 +25,15 @@ export const DeckListQuery = PageQuery.extend({
 });
 export type DeckListQuery = z.infer<typeof DeckListQuery>;
 
-/** Deck com o resumo V-D-E. */
+/** Deck com o resumo V-D-E. POST /decks/:id/activate devolve este formato. */
 export const Deck = z.object({
   id: z.uuid(),
   name: z.string(),
   listText: z.string().nullable(),
   archetype: ArchetypeRef,
   archivedAt: IsoDate.nullable(),
+  /** Deck selecionado do usuário (no máximo um): pré-preenche o registro e os filtros. */
+  isActive: z.boolean(),
   createdAt: IsoDate,
   updatedAt: IsoDate,
   summary: RecordSummary,

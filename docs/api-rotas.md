@@ -19,6 +19,7 @@ Referência das rotas da API para quem consome (app mobile, testes no Bruno/Inso
 | [Decks](#decks)               | GET    | `/decks`                    | Sim  |
 | [Decks](#decks)               | POST   | `/decks`                    | Sim  |
 | [Decks](#decks)               | PATCH  | `/decks/:id`                | Sim  |
+| [Decks](#decks)               | POST   | `/decks/:id/activate`       | Sim  |
 | [Decks](#decks)               | DELETE | `/decks/:id`                | Sim  |
 | [Partidas](#partidas)         | GET    | `/matches`                  | Sim  |
 | [Partidas](#partidas)         | GET    | `/matches/:id`              | Sim  |
@@ -83,7 +84,7 @@ while (page && userScrolledToEnd()) {
 
 ### Requisições sem body
 
-`DELETE` e `GET` não têm body: **não mande** `Content-Type: application/json` nelas. Com esse header e body vazio, a API responde `400`.
+`DELETE`, `GET` e `POST /decks/:id/activate` não têm body: **não mande** `Content-Type: application/json` nelas. Com esse header e body vazio, a API responde `400`.
 
 ### Erros
 
@@ -292,6 +293,7 @@ Todos os decks retornam no mesmo formato (`Deck`), com o resumo de partidas em `
     "iconNames": ["dragapult"]
   },
   "archivedAt": null,
+  "isActive": true,
   "createdAt": "2026-12-01T18:36:12.903Z",
   "updatedAt": "2026-12-01T18:36:12.903Z",
   "summary": { "total": 3, "wins": 1, "losses": 1, "ties": 1, "winRate": 33 }
@@ -299,6 +301,11 @@ Todos os decks retornam no mesmo formato (`Deck`), com o resumo de partidas em `
 ```
 
 - `archivedAt` preenchido = deck arquivado.
+- `isActive: true` = **deck ativo**, o deck selecionado do usuário: o app o usa como deck padrão ao registrar partida e no filtro de deck do histórico e das estatísticas. Não confundir com "não arquivado".
+  - No máximo um por usuário, e nunca arquivado.
+  - Com pelo menos um deck não arquivado, sempre há um ativo. O primeiro deck criado vira o ativo; arquivar ou excluir o ativo passa o posto para o deck não arquivado mais recente; criar ou desarquivar um deck quando não há ativo torna esse deck o ativo.
+  - Essas trocas automáticas mexem em **outros** decks: depois de criar, arquivar, desarquivar ou excluir um deck, recarregue `GET /decks` para saber qual é o ativo.
+  - Criar uma partida com outro deck, ou trocar o deck de uma partida, não muda o ativo.
 - `summary.winRate` é inteiro de 0 a 100 (vitórias ÷ total; empate conta como não vitória). Deck sem partidas vem com tudo `0`.
 
 ### GET `/decks`
@@ -354,7 +361,7 @@ Lista paginada dos decks do usuário, do mais recente para o mais antigo. Veja [
 }
 ```
 
-**Resposta `201`:** o deck criado (formato `Deck`, `summary` zerado).
+**Resposta `201`:** o deck criado (formato `Deck`, `summary` zerado). Vem com `isActive: true` se o usuário não tinha deck ativo (primeiro deck, ou todos arquivados).
 
 **Erros:** `400 VALIDATION_ERROR` (inclui arquétipo inexistente ou inativo, em `/archetypeId`) · `401 UNAUTHORIZED`
 
@@ -378,13 +385,26 @@ Edita, arquiva ou desarquiva. Mande só os campos que mudaram.
 { "archived": true }
 ```
 
-**Resposta `200`:** o deck atualizado (formato `Deck`, com `summary`).
+**Resposta `200`:** o deck atualizado (formato `Deck`, com `summary`). Arquivar o deck ativo o desmarca e torna ativo o deck não arquivado mais recente; desarquivar quando não há ativo torna este deck o ativo.
 
 **Erros:** `400 VALIDATION_ERROR` · `401 UNAUTHORIZED` · `404 NOT_FOUND` (não existe ou é de outro usuário)
 
+### POST `/decks/:id/activate`
+
+Torna o deck o ativo do usuário. O ativo anterior deixa de ser. Ativar o deck que já é o ativo não muda nada.
+
+- **Auth:** sim
+- **Schemas:** params `IdParams` · resposta `Deck`
+
+**Requisição:** `POST /decks/0eb8b345-8fca-40e2-bd12-fc11c35414bc/activate`, sem body (e sem `Content-Type`).
+
+**Resposta `200`:** o deck ativado (formato `Deck`, com `isActive: true` e `summary`).
+
+**Erros:** `400 VALIDATION_ERROR` (deck arquivado, em `/id`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (não existe ou é de outro usuário)
+
 ### DELETE `/decks/:id`
 
-Exclui o deck **e todas as partidas dele**. Antes de chamar, a tela confirma e sugere arquivar.
+Exclui o deck **e todas as partidas dele**. Antes de chamar, a tela confirma e sugere arquivar. Se era o ativo, o deck não arquivado mais recente assume.
 
 - **Auth:** sim
 - **Schemas:** params `IdParams`

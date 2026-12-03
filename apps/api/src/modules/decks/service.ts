@@ -8,7 +8,7 @@ import {
   type RecordSummary,
 } from '@pokenote/contracts';
 
-import type { Archetype, Deck, PrismaClient } from '../../generated/prisma/client.js';
+import type { Archetype, Deck, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/errors.js';
 import { paginate } from '../../lib/pagination.js';
 import { assertActiveArchetype, toArchetypeRef } from '../archetypes/service.js';
@@ -24,6 +24,7 @@ function toDeck(deck: DeckWithArchetype, summary: RecordSummary = EMPTY_SUMMARY)
     listText: deck.listText,
     archetype: toArchetypeRef(deck.archetype),
     archivedAt: deck.archivedAt,
+    isActive: deck.isActive,
     createdAt: deck.createdAt,
     updatedAt: deck.updatedAt,
     summary,
@@ -110,6 +111,27 @@ export async function assertOwnedDeck(
   }
 }
 
+/**
+ * Garante o deck ativo: se o usuário não tem nenhum, o deck não arquivado mais recente vira o
+ * ativo (sem deck não arquivado, fica sem). Chamar dentro da transação de toda operação que pode
+ * deixar o usuário sem ativo: criar, arquivar, desarquivar e excluir deck. Quem arquiva ou exclui
+ * o ativo desmarca `isActive` no mesmo update, antes desta chamada.
+ */
+async function ensureActiveDeck(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  const active = await tx.deck.findFirst({
+    where: { userId, isActive: true },
+    select: { id: true },
+  });
+  if (active) return;
+
+  const next = await tx.deck.findFirst({
+    where: { userId, deletedAt: null, archivedAt: null },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: { id: true },
+  });
+  if (next) await tx.deck.update({ where: { id: next.id }, data: { isActive: true } });
+}
+
 async function withSummary(
   prisma: PrismaClient,
   userId: string,
@@ -154,14 +176,18 @@ export async function createDeck(
   input: DeckInput,
 ): Promise<DeckDto> {
   await assertActiveArchetype(prisma, input.archetypeId);
-  const deck = await prisma.deck.create({
-    data: {
-      userId,
-      name: input.name,
-      archetypeId: input.archetypeId,
-      listText: input.listText || null,
-    },
-    include: { archetype: true },
+  const deck = await prisma.$transaction(async (tx) => {
+    const { id } = await tx.deck.create({
+      data: {
+        userId,
+        name: input.name,
+        archetypeId: input.archetypeId,
+        listText: input.listText || null,
+      },
+    });
+    // Primeiro deck (ou nenhum ativo): o novo vira o ativo.
+    await ensureActiveDeck(tx, userId);
+    return tx.deck.findUniqueOrThrow({ where: { id }, include: { archetype: true } });
   });
   return toDeck(deck);
 }
@@ -177,35 +203,72 @@ export async function updateDeck(
     await assertActiveArchetype(prisma, input.archetypeId);
   }
 
-  const deck = await prisma.deck.update({
-    where: { id },
-    data: {
-      name: input.name,
-      archetypeId: input.archetypeId,
-      // "" limpa a lista; ausente mantém.
-      listText: input.listText === undefined ? undefined : input.listText || null,
-      // Arquivar de novo mantém a data original.
-      archivedAt:
-        input.archived === undefined
-          ? undefined
-          : input.archived
-            ? (current.archivedAt ?? new Date())
-            : null,
-    },
-    include: { archetype: true },
+  const deck = await prisma.$transaction(async (tx) => {
+    await tx.deck.update({
+      where: { id },
+      data: {
+        name: input.name,
+        archetypeId: input.archetypeId,
+        // "" limpa a lista; ausente mantém.
+        listText: input.listText === undefined ? undefined : input.listText || null,
+        // Arquivar de novo mantém a data original.
+        archivedAt:
+          input.archived === undefined
+            ? undefined
+            : input.archived
+              ? (current.archivedAt ?? new Date())
+              : null,
+        // Deck arquivado nunca é o ativo.
+        isActive: input.archived ? false : undefined,
+      },
+    });
+    // Arquivar o ativo passa o posto ao mais recente; desarquivar sem ativo torna este o ativo.
+    if (input.archived !== undefined) await ensureActiveDeck(tx, userId);
+    return tx.deck.findUniqueOrThrow({ where: { id }, include: { archetype: true } });
   });
   return withSummary(prisma, userId, deck);
 }
 
-/** Soft delete do deck e das partidas dele, com o mesmo `deletedAt`, numa transação. */
+/**
+ * Torna o deck o ativo do usuário, desmarcando o anterior. Deck arquivado não pode ser o ativo.
+ * Ativar o que já é o ativo não muda nada.
+ */
+export async function activateDeck(
+  prisma: PrismaClient,
+  userId: string,
+  id: string,
+): Promise<DeckDto> {
+  const current = await findOwnedDeck(prisma, userId, id);
+  if (current.archivedAt) {
+    throw new AppError('VALIDATION_ERROR', 'Dados inválidos', [
+      { path: '/id', message: 'Deck arquivado não pode ser o ativo' },
+    ]);
+  }
+
+  if (!current.isActive) {
+    // Desmarca antes de marcar: o índice único parcial não aceita dois ativos nem por um instante.
+    await prisma.$transaction([
+      prisma.deck.updateMany({ where: { userId, isActive: true }, data: { isActive: false } }),
+      prisma.deck.update({ where: { id }, data: { isActive: true } }),
+    ]);
+  }
+  const deck = await prisma.deck.findUniqueOrThrow({ where: { id }, include: { archetype: true } });
+  return withSummary(prisma, userId, deck);
+}
+
+/**
+ * Soft delete do deck e das partidas dele, com o mesmo `deletedAt`, numa transação. Se era o
+ * ativo, o deck não arquivado mais recente assume.
+ */
 export async function deleteDeck(prisma: PrismaClient, userId: string, id: string): Promise<void> {
   await findOwnedDeck(prisma, userId, id);
   const now = new Date();
-  await prisma.$transaction([
-    prisma.match.updateMany({
+  await prisma.$transaction(async (tx) => {
+    await tx.match.updateMany({
       where: { userId, deckId: id, deletedAt: null },
       data: { deletedAt: now },
-    }),
-    prisma.deck.update({ where: { id }, data: { deletedAt: now } }),
-  ]);
+    });
+    await tx.deck.update({ where: { id }, data: { deletedAt: now, isActive: false } });
+    await ensureActiveDeck(tx, userId);
+  });
 }
