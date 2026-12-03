@@ -310,7 +310,7 @@ export async function updateGame(
 
 /**
  * Exclui o último jogo (de fato; jogo não tem soft delete) e recalcula a partida, que pode voltar
- * a ficar em andamento. Recusado com tempo esgotado marcado.
+ * a ficar em andamento. Com tempo esgotado, o resultado é recalculado com os jogos que sobram.
  */
 export async function deleteGame(
   prisma: PrismaClient,

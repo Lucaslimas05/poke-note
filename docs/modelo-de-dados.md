@@ -56,7 +56,7 @@ erDiagram
         String opponentCustomName "só com Outro, até 40"
         MatchContext context "onde foi jogada"
         Int bestOf "1 ou 3"
-        Boolean endedOnTime "rodada acabou no tempo"
+        Boolean endedOnTime "rodada acabou no tempo; encerra a partida"
         GameResult result "calculado pela API, null = em andamento"
         String notes "opcional, até 1000"
         DateTime playedAt "nunca no futuro"
@@ -104,7 +104,7 @@ User, Deck e Match usam **soft delete**: excluir grava `deletedAt` e nada sai do
 | Enum           | Valores                                                                           |
 | -------------- | --------------------------------------------------------------------------------- |
 | `MatchContext` | `TRAINING`, `LOCAL_LEAGUE`, `LEAGUE_CHALLENGE`, `LEAGUE_CUP`, `REGIONAL`, `OTHER` |
-| `GameResult`   | `WIN`, `LOSS`, `TIE`                                                              |
+| `GameResult`   | `WIN`, `LOSS`, `TIE` (jogo só `WIN` ou `LOSS`)                                    |
 | `WentFirst`    | `ME`, `OPPONENT`, `UNKNOWN`                                                       |
 
 ## Entidades x contratos (`packages/contracts`)

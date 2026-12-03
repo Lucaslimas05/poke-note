@@ -171,8 +171,8 @@ await prisma.$transaction([
   1. criar a partida com deck, contexto, formato (MD1 ou MD3), oponente (opcional), notas (opcional) e data (padrão: agora), ainda sem jogos;
   2. adicionar os jogos um a um, cada um salvo ao ser preenchido;
   3. completar ou corrigir depois: deck, oponente, notas, data, contexto, formato e tempo esgotado podem ser preenchidos ou trocados a qualquer momento.
-- **RF14** Para cada jogo: resultado (vitória, derrota ou empate) e quem começou (eu, oponente ou não sei).
-- **RF15** Marcar "tempo esgotado" (endedOnTime) quando a rodada acabar no tempo. Em MD1 o jogo fica como empate; em MD3 vence quem tiver mais vitórias de jogo (ex.: 1-0), e com vitórias iguais é empate.
+- **RF14** Para cada jogo: resultado (vitória ou derrota; jogo não empata) e quem começou (eu, oponente ou não sei).
+- **RF15** Marcar "tempo esgotado" (endedOnTime) quando a rodada acabar no tempo: a partida termina na hora com os jogos já registrados. Vence quem tiver mais vitórias de jogo, e com vitórias iguais é empate: MD1 sem jogo é empate; MD3 em 1-0 é vitória, 0-1 é derrota, 0-0 ou 1-1 é empate.
 - **RF16** Pré-preenchimento: o formulário abre com o deck ativo e com o último contexto e formato usados (guardados no aparelho).
 - **RF17** Após salvar, opção "Registrar próxima rodada", que reabre o formulário já preenchido.
 - **RF18** Histórico de partidas em ordem da mais recente, com paginação e filtros por deck e contexto.
@@ -181,9 +181,10 @@ await prisma.$transaction([
 - **RN11** MD1 tem no máximo 1 jogo; MD3, no máximo 3. A partida pode ter 0 jogos enquanto está em andamento. O número do jogo (1, 2 ou 3) é definido pela API, na ordem em que os jogos são adicionados.
 - **RN12** A série acaba em MD1 com o jogo registrado e em MD3 quando alguém chega a 2 vitórias ou no 3º jogo. O app para de pedir jogos nesse ponto, e a API rejeita jogo adicionado numa partida que já terminou (pela série ou pelo tempo esgotado).
 - **RN13** Resultado da série (calculado na API, nunca enviado pelo app):
-  - MD1: o resultado do único jogo. Com tempo esgotado, o jogo é gravado como empate (TIE) e a API rejeita endedOnTime = true com jogo de vitória ou derrota.
-  - MD3: quem tiver mais vitórias de jogo vence (2-0, 2-1 ou, com tempo esgotado, 1-0); vitórias iguais, empate. Jogos empatados não contam para nenhum lado.
-  - Com tempo esgotado numa MD3, a regra acima decide (1-0 é vitória; 1-1 é empate). A API rejeita `endedOnTime = true` numa série já decidida (alguém com 2 vitórias).
+  - Um jogo é vitória ou derrota; a API rejeita jogo empatado. O empate (TIE) é só resultado da partida.
+  - MD1: o resultado do único jogo; com tempo esgotado sem jogo, empate.
+  - MD3: quem tiver mais vitórias de jogo vence (2-0, 2-1 ou, com tempo esgotado, 1-0); vitórias iguais, empate (com tempo esgotado, 0-0 ou 1-1).
+  - A API rejeita `endedOnTime = true` numa série já decidida pelos jogos (MD1 com V/D, alguém com 2 vitórias, 3 jogos). Uma MD3 em 1-1 com tempo esgotado termina empatada, sem o jogo 3.
   - Enquanto a série não acabou e o tempo esgotado não foi marcado, o resultado fica **vazio (`null`)**.
 - **RN14** O resultado da série é gravado na coluna `result` da partida a cada mudança nos jogos, no formato ou no tempo esgotado, para as estatísticas serem consultas simples. **Resultado vazio = partida em andamento**; não existe campo de status separado. Partida abandonada em andamento (sem jogos, ou parada em 1-1) fica no histórico como "em andamento" até o usuário excluir; não há encerramento automático.
 - **RN15** O usuário só vê e altera as próprias partidas e decks. Todo acesso a recurso de outro usuário responde 404.
@@ -191,9 +192,9 @@ await prisma.$transaction([
 - **RN21** O oponente é opcional na criação e continua opcional até o fim: uma partida pode terminar sem oponente informado. Ele pode ser trocado ou apagado a qualquer momento; trocar o oponente sem mandar o nome livre apaga o nome antigo.
 - **RN22** O deck da partida pode ser trocado depois de criada. O deck novo precisa ser do usuário, não pode estar excluído nem arquivado (partida antiga de deck arquivado continua válida enquanto o deck não for trocado). Trocar o deck não mexe nos jogos nem no resultado.
 - **RN23** Só o último jogo pode ser alterado ou excluído: evita buracos na sequência e evita que corrigir um jogo do meio invalide os seguintes. Para corrigir um jogo anterior, o usuário exclui os jogos depois dele e registra de novo. Excluir o último jogo recalcula a partida, que pode voltar a ficar em andamento.
-- **RN24** Tempo esgotado exige ao menos 1 jogo. Desmarcá-lo reabre a partida se a série ainda não tiver acabado. Não se exclui jogo de partida com tempo esgotado marcado: o usuário desmarca antes.
+- **RN24** Tempo esgotado pode ser marcado a qualquer momento enquanto a série não está decidida pelos jogos, inclusive sem jogos, e encerra a partida. Desmarcá-lo reabre a partida. Com ele marcado, não entra jogo novo, mas o último jogo pode ser alterado ou excluído, e o resultado é recalculado.
 - **RN25** Trocar o formato de uma partida que já tem jogos revalida a série (uma MD3 com 2 jogos não vira MD1).
-- **RN26** Toda operação que quebraria a série responde `VALIDATION_ERROR` com `details` apontando o campo (`/games`, `/index`, `/bestOf`, `/endedOnTime`).
+- **RN26** Toda operação que quebraria a série responde `VALIDATION_ERROR` com `details` apontando o campo (`/games`, `/index`, `/bestOf`, `/endedOnTime`, `/result`).
 
 ### 3.5 Estatísticas
 
@@ -354,7 +355,7 @@ São 20 rotas REST com JSON. Todas, exceto as de autenticação pública, exigem
 | DELETE | `/matches/:id` | Sim | Exclui partida |
 | POST | `/matches/:id/games` | Sim | Adiciona o próximo jogo; recalcula `result`; devolve a partida inteira |
 | PATCH | `/matches/:id/games/:index` | Sim | Altera resultado ou quem começou, só no último jogo; devolve a partida inteira |
-| DELETE | `/matches/:id/games/:index` | Sim | Exclui só o último jogo (recusado com tempo esgotado); devolve a partida inteira |
+| DELETE | `/matches/:id/games/:index` | Sim | Exclui só o último jogo; devolve a partida inteira |
 | GET | `/stats/overview?deckId=&scope=&period=&includeArchived=&unit=` | Sim | Visão geral: total, V-D-E e taxa de vitória, por partida ou por jogo |
 | GET | `/stats/matchups?(mesmos filtros)&unit=&page=&limit=&inc_total=` | Sim | Matchups por arquétipo do oponente, por partida ou por jogo, paginados |
 | GET | `/stats/turn-order?(mesmos filtros)` | Sim | Quem começa: taxa de vitória por jogo começando ou não |
@@ -515,9 +516,9 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
   - **Oponente (opcional):** campo grande "Escolher arquétipo" que abre T06; depois de escolhido, mostra selo + nome e um "x" para trocar ou limpar. Se for "Outro", aparece um campo de texto "Nome do deck".
   - **Contexto:** chips em linha rolável (Treino, Liga local, League Challenge, League Cup, Regional, Outro), com o último usado selecionado.
   - **Formato:** controle segmentado MD1 | MD3, com o último usado selecionado. Trocar com jogos registrados só é permitido se os jogos couberem no formato novo.
-  - **Jogos:** um cartão por jogo. Cada cartão: rótulo "Jogo 1"; três botões grandes lado a lado (V, D, E); abaixo, controle segmentado "Quem começou: Eu | Oponente | Não sei". O jogo é salvo ao tocar no resultado. Em MD3, o cartão seguinte aparece só depois de preencher o anterior, e param de aparecer quando a série acaba (`getAddGameIssues`). Só o último cartão pode ser corrigido ou excluído; os anteriores ficam travados.
+  - **Jogos:** um cartão por jogo. Cada cartão: rótulo "Jogo 1"; dois botões grandes lado a lado (V, D); abaixo, controle segmentado "Quem começou: Eu | Oponente | Não sei". O jogo é salvo ao tocar no resultado. Em MD3, o cartão seguinte aparece só depois de preencher o anterior, e param de aparecer quando a série acaba (`getAddGameIssues`). Só o último cartão pode ser corrigido ou excluído; os anteriores ficam travados.
   - **Placar ao vivo:** linha "Resultado: Vitória 2-1" (ou "Em andamento 1-1") atualizada a cada toque.
-  - Opção "Tempo esgotado" (switch), visível depois do primeiro jogo, em MD1 e em MD3 enquanto a série não estiver decidida. Em MD1, só liga com o jogo como E. Com o switch ligado, excluir o último jogo fica desabilitado até desligar.
+  - Opção "Tempo esgotado" (switch), visível desde o início, enquanto a série não estiver decidida (ligá-lo antes do primeiro jogo também cria a partida). Ligado, a partida termina na hora e o placar mostra o resultado; desligado, a partida volta a ficar em andamento.
   - Seção recolhida "Mais detalhes": data e hora (padrão agora) e Notas (texto multilinha).
 - **Estados:** salvando (indicador na barra); erro de rede (aviso no topo "Sem conexão. Vamos tentar de novo automaticamente."); erro de série da API mostrado sob o campo apontado em `details`.
 - **Ao terminar:** quando a série acaba, aparece o aviso inferior "Partida salva" com o botão "Próxima rodada", que abre T05 com deck, contexto e formato iguais e oponente e jogos vazios.
@@ -646,4 +647,4 @@ Dez dias úteis: quatro de API, cinco de app e um de publicação. É um ponto d
 
 **Ordem de cortes se atrasar:** (1) notas da partida, (2) filtro de período nas estatísticas, (3) edição de partida (fica só a exclusão), (4) arquivar deck.
 
-**Folga sem testes.** Sem testes na fase 1, o dia 4 tende a sobrar meio período. Use para escrever as regras de série com cuidado e testar à mão os casos de MD3 (2-0, 2-1, 1-1 com tempo esgotado (empate), 1-0 com tempo esgotado (vitória)), além dos de registro jogo a jogo (jogo depois do fim, alterar jogo que não é o último, trocar MD3 com 2 jogos para MD1, excluir jogo com tempo esgotado).
+**Folga sem testes.** Sem testes na fase 1, o dia 4 tende a sobrar meio período. Use para escrever as regras de série com cuidado e testar à mão os casos de MD3 (2-0, 2-1, 0-0 e 1-1 com tempo esgotado (empate), 1-0 com tempo esgotado (vitória), MD1 com tempo esgotado sem jogo (empate)), além dos de registro jogo a jogo (jogo depois do fim, jogo empatado, alterar jogo que não é o último, trocar MD3 com 2 jogos para MD1, excluir jogo com tempo esgotado).

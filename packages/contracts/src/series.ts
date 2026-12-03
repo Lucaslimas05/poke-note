@@ -56,11 +56,11 @@ export function isSeriesOver(series: Pick<Series, 'bestOf' | 'games'>): boolean 
 }
 
 /**
- * A partida terminou: os jogos decidiram a série ou a rodada acabou no tempo.
- * Falso = partida em andamento (`Match.result` vazio).
+ * A partida terminou: os jogos decidiram a série ou o tempo esgotado foi marcado (encerra na hora,
+ * com os jogos que houver, inclusive nenhum). Falso = partida em andamento (`Match.result` vazio).
  */
 export function isSeriesFinished(series: Series): boolean {
-  return isSeriesOver(series) || (series.endedOnTime && series.games.length > 0);
+  return series.endedOnTime || isSeriesOver(series);
 }
 
 /**
@@ -94,18 +94,15 @@ export function getSeriesIssues(series: Series): SeriesIssue[] {
     }
   }
 
-  if (!endedOnTime) return issues;
+  // Jogo não empata: o empate é só resultado da partida, quando o tempo acaba.
+  const tieIndex = games.findIndex((game) => game.result === 'TIE');
+  if (tieIndex !== -1) {
+    issues.push({ path: ['games', tieIndex], message: 'Jogo é vitória ou derrota' });
+    return issues;
+  }
 
-  if (games.length === 0) {
-    issues.push({ path: ['endedOnTime'], message: 'Tempo esgotado exige ao menos 1 jogo' });
-  } else if (bestOf === 1 && games[0]?.result !== 'TIE') {
-    // Tempo esgotado em MD1: o jogo fica como empate.
-    issues.push({
-      path: ['endedOnTime'],
-      message: 'Tempo esgotado em MD1 exige o jogo como empate',
-    });
-  } else if (bestOf === 3 && hasWinner(seriesScore(games))) {
-    // Tempo esgotado em MD3 só vale se ninguém chegou a 2 vitórias.
+  // Tempo esgotado só numa série que os jogos ainda não decidiram.
+  if (endedOnTime && isSeriesOver(series)) {
     issues.push({
       path: ['endedOnTime'],
       message: 'Tempo esgotado não vale numa série já decidida',
@@ -124,20 +121,12 @@ export function getAddGameIssues(series: Series): SeriesIssue[] {
 }
 
 /**
- * Problemas para excluir o último jogo. Vazia = pode excluir.
- * Com tempo esgotado marcado, o usuário desmarca antes de excluir.
+ * Problemas para excluir o último jogo. Vazia = pode excluir. Vale também com tempo esgotado:
+ * o resultado é recalculado com os jogos que sobram.
  */
 export function getRemoveGameIssues(series: Series): SeriesIssue[] {
   if (series.games.length === 0) {
     return [{ path: ['games'], message: 'A partida não tem jogos' }];
-  }
-  if (series.endedOnTime) {
-    return [
-      {
-        path: ['endedOnTime'],
-        message: 'Desmarque o tempo esgotado antes de excluir o jogo',
-      },
-    ];
   }
   return [];
 }
@@ -145,17 +134,12 @@ export function getRemoveGameIssues(series: Series): SeriesIssue[] {
 /**
  * Resultado da série, calculado sempre na API e gravado em `Match.result`.
  * `null` = partida em andamento. Supõe série válida (ver `getSeriesIssues`).
- * - MD1: o resultado do único jogo (com tempo esgotado, empate).
- * - MD3: quem tiver mais vitórias de jogo vence; vitórias iguais, empate.
- *   Cobre 2-0 e 2-1, e também o tempo esgotado com 1-0 (vence quem tem a vitória)
- *   ou 1-1 (empate). Jogos empatados não contam para nenhum lado.
+ * Quem tiver mais vitórias de jogo vence; vitórias iguais, empate (o único jeito de empatar, já
+ * que jogo não empata). MD1: o resultado do jogo; com tempo esgotado sem jogo, empate.
+ * MD3: 2-0 e 2-1; com tempo esgotado, 1-0 vence, 0-1 perde, 0-0 e 1-1 empatam.
  */
 export function computeSeriesResult(series: Series): GameResult | null {
   if (!isSeriesFinished(series)) return null;
-
-  if (series.bestOf === 1) {
-    return series.endedOnTime ? 'TIE' : (series.games[0]?.result ?? 'TIE');
-  }
 
   const { wins, losses } = seriesScore(series.games);
   if (wins > losses) return 'WIN';

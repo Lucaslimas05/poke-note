@@ -69,9 +69,12 @@ export const MatchUpdateInput = z
   .partial();
 export type MatchUpdateInput = z.infer<typeof MatchUpdateInput>;
 
-/** POST /matches/:id/games: o próximo jogo. O número do jogo é definido pela API. */
+/**
+ * POST /matches/:id/games: o próximo jogo. O número do jogo é definido pela API.
+ * Jogo é vitória ou derrota: o empate é só resultado da partida, com tempo esgotado.
+ */
 export const GameInput = z.object({
-  result: GameResult,
+  result: GameResult.exclude(['TIE'], { error: 'Jogo é vitória ou derrota' }),
   wentFirst: WentFirst,
 });
 export type GameInput = z.infer<typeof GameInput>;

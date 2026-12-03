@@ -456,7 +456,18 @@ A partida é registrada **jogo a jogo**: o app cria a partida sem jogos, adicion
 ```
 
 - `result` (`WIN`, `LOSS`, `TIE`) é **calculado pela API**, nunca enviado pelo app. **`null` = partida em andamento** (não há campo de status).
-- A partida termina quando a série acaba (MD1 com o jogo registrado; MD3 com alguém em 2 vitórias ou no 3º jogo) ou quando é marcado o tempo esgotado. Com tempo esgotado, vence quem tiver mais vitórias de jogo (MD3 1-0 = vitória, 1-1 = empate); em MD1 o jogo precisa ser empate.
+- Um jogo é sempre **vitória ou derrota** (`WIN` ou `LOSS`). O empate (`TIE`) é só resultado da **partida**, quando o tempo acaba.
+- Sem tempo esgotado, a partida termina quando a série acaba (MD1 com o jogo registrado; MD3 com alguém em 2 vitórias ou no 3º jogo).
+- **Tempo esgotado** (`endedOnTime: true`) encerra a partida na hora, com os jogos já registrados, inclusive nenhum. Só vale enquanto a série não está decidida. Vence quem tiver mais vitórias de jogo; vitórias iguais, empate:
+
+  | Formato | Placar     | `result` |
+  | ------- | ---------- | -------- |
+  | MD1     | sem jogo   | `TIE`    |
+  | MD3     | 0-0 ou 1-1 | `TIE`    |
+  | MD3     | 1-0        | `WIN`    |
+  | MD3     | 0-1        | `LOSS`   |
+
+- Desmarcar o tempo esgotado reabre a partida. Com ele marcado, não entra jogo novo, mas o último jogo pode ser alterado ou excluído, e o `result` é recalculado.
 - `opponentArchetype: null` = oponente não informado (mostrar "Oponente não informado"). Uma partida pode terminar assim.
 - `opponentCustomName` só existe com o arquétipo "Outro" (`slug: "outro"`).
 - `games` vem em ordem de `index` (de 0 a 3 jogos). `wentFirst`: `ME`, `OPPONENT` ou `UNKNOWN`.
@@ -473,15 +484,16 @@ A partida é registrada **jogo a jogo**: o app cria a partida sem jogos, adicion
 }
 ```
 
-| `path`                 | Quando                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `/games`               | Jogo adicionado numa partida que já terminou                                                                       |
-| `/index`               | Alterar ou excluir um jogo que não é o último                                                                      |
-| `/bestOf`              | Formato novo não cabe nos jogos já registrados                                                                     |
-| `/endedOnTime`         | Tempo esgotado sem jogos, numa série já decidida, em MD1 sem empate, ou ao excluir jogo com tempo esgotado marcado |
-| `/deckId`              | Deck inexistente, de outro usuário, excluído ou arquivado                                                          |
-| `/opponentArchetypeId` | Arquétipo inexistente ou inativo                                                                                   |
-| `/opponentCustomName`  | Nome livre com oponente que não é "Outro"                                                                          |
+| `path`                 | Quando                                                    |
+| ---------------------- | --------------------------------------------------------- |
+| `/games`               | Jogo adicionado numa partida que já terminou              |
+| `/index`               | Alterar ou excluir um jogo que não é o último             |
+| `/bestOf`              | Formato novo não cabe nos jogos já registrados            |
+| `/endedOnTime`         | Tempo esgotado numa série já decidida pelos jogos         |
+| `/result`              | Jogo com `TIE` (jogo é só `WIN` ou `LOSS`)                |
+| `/deckId`              | Deck inexistente, de outro usuário, excluído ou arquivado |
+| `/opponentArchetypeId` | Arquétipo inexistente ou inativo                          |
+| `/opponentCustomName`  | Nome livre com oponente que não é "Outro"                 |
 
 ### GET `/matches`
 
@@ -561,16 +573,16 @@ Altera só os campos enviados e recalcula `result`. Serve para completar a parti
 - **Auth:** sim
 - **Schemas:** params `IdParams` · body `MatchUpdateInput` · resposta `Match`
 
-| Campo                 | Tipo             | Regras                                                                                      |
-| --------------------- | ---------------- | ------------------------------------------------------------------------------------------- |
-| `deckId`              | uuid             | opcional; deck do usuário, não arquivado. Não mexe nos jogos nem no resultado               |
-| `opponentArchetypeId` | uuid \| `null`   | opcional; `null` volta a "não informado". Trocar o oponente sem mandar o nome livre o apaga |
-| `opponentCustomName`  | string \| `null` | opcional; só com o arquétipo "Outro"; `null` apaga                                          |
-| `context`             | enum             | opcional                                                                                    |
-| `bestOf`              | número           | opcional; precisa caber nos jogos já registrados (MD3 com 2 jogos não vira MD1)             |
-| `endedOnTime`         | boolean          | opcional; exige ao menos 1 jogo. `false` reabre a partida se a série não tiver acabado      |
-| `notes`               | string \| `null` | opcional; `""` ou `null` apaga                                                              |
-| `playedAt`            | data             | opcional; não pode estar no futuro                                                          |
+| Campo                 | Tipo             | Regras                                                                                                                                                        |
+| --------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deckId`              | uuid             | opcional; deck do usuário, não arquivado. Não mexe nos jogos nem no resultado                                                                                 |
+| `opponentArchetypeId` | uuid \| `null`   | opcional; `null` volta a "não informado". Trocar o oponente sem mandar o nome livre o apaga                                                                   |
+| `opponentCustomName`  | string \| `null` | opcional; só com o arquétipo "Outro"; `null` apaga                                                                                                            |
+| `context`             | enum             | opcional                                                                                                                                                      |
+| `bestOf`              | número           | opcional; precisa caber nos jogos já registrados (MD3 com 2 jogos não vira MD1)                                                                               |
+| `endedOnTime`         | boolean          | opcional; `true` encerra a partida com os jogos atuais (inclusive nenhum), só com a série não decidida. `false` reabre a partida se a série não tiver acabado |
+| `notes`               | string \| `null` | opcional; `""` ou `null` apaga                                                                                                                                |
+| `playedAt`            | data             | opcional; não pode estar no futuro                                                                                                                            |
 
 **Requisição**
 
@@ -604,7 +616,7 @@ Adiciona o **próximo** jogo. O número do jogo (`index`) é definido pela API, 
 
 | Campo       | Tipo | Regras                        |
 | ----------- | ---- | ----------------------------- |
-| `result`    | enum | `WIN`, `LOSS` ou `TIE`        |
+| `result`    | enum | `WIN` ou `LOSS`               |
 | `wentFirst` | enum | `ME`, `OPPONENT` ou `UNKNOWN` |
 
 **Requisição**
@@ -615,7 +627,7 @@ Adiciona o **próximo** jogo. O número do jogo (`index`) é definido pela API, 
 
 **Resposta `201`:** a partida inteira, já com o jogo e o `result` recalculado.
 
-**Erros:** `400 VALIDATION_ERROR` (partida já terminou, em `/games`) · `401 UNAUTHORIZED` · `404 NOT_FOUND`
+**Erros:** `400 VALIDATION_ERROR` (partida já terminou, pela série ou pelo tempo esgotado, em `/games`; `TIE`, em `/result`) · `401 UNAUTHORIZED` · `404 NOT_FOUND`
 
 ### PATCH `/matches/:id/games/:index`
 
@@ -624,10 +636,10 @@ Altera o resultado ou quem começou. **Só o último jogo** pode ser alterado: p
 - **Auth:** sim
 - **Schemas:** params `GameParams` (`index` 1, 2 ou 3) · body `GameUpdateInput` · resposta `Match`
 
-| Campo       | Tipo | Regras   |
-| ----------- | ---- | -------- |
-| `result`    | enum | opcional |
-| `wentFirst` | enum | opcional |
+| Campo       | Tipo | Regras                    |
+| ----------- | ---- | ------------------------- |
+| `result`    | enum | opcional; `WIN` ou `LOSS` |
+| `wentFirst` | enum | opcional                  |
 
 **Requisição:** `PATCH /matches/7c1e2f0a-3b4d-4e5f-8a9b-0c1d2e3f4a5b/games/3`
 
@@ -637,11 +649,11 @@ Altera o resultado ou quem começou. **Só o último jogo** pode ser alterado: p
 
 **Resposta `200`:** a partida inteira, com o `result` recalculado.
 
-**Erros:** `400 VALIDATION_ERROR` (não é o último jogo, em `/index`; ou quebra o tempo esgotado, em `/endedOnTime`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (partida ou jogo não existe)
+**Erros:** `400 VALIDATION_ERROR` (não é o último jogo, em `/index`; `TIE`, em `/result`; ou decide uma série com tempo esgotado, em `/endedOnTime`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (partida ou jogo não existe)
 
 ### DELETE `/matches/:id/games/:index`
 
-Exclui **só o último jogo** e recalcula a partida, que pode voltar a ficar em andamento. Com tempo esgotado marcado, a exclusão é recusada: desmarque o tempo esgotado antes (`PATCH /matches/:id` com `endedOnTime: false`).
+Exclui **só o último jogo** e recalcula a partida, que pode voltar a ficar em andamento. Vale também com tempo esgotado marcado: o `result` é recalculado com os jogos que sobram (MD3 1-0 vira 0-0, empate).
 
 - **Auth:** sim
 - **Schemas:** params `GameParams` · resposta `Match`
@@ -650,7 +662,7 @@ Exclui **só o último jogo** e recalcula a partida, que pode voltar a ficar em 
 
 **Resposta `200`:** a partida inteira, sem o jogo excluído.
 
-**Erros:** `400 VALIDATION_ERROR` (não é o último jogo, em `/index`; tempo esgotado marcado, em `/endedOnTime`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (partida ou jogo não existe)
+**Erros:** `400 VALIDATION_ERROR` (não é o último jogo, em `/index`) · `401 UNAUTHORIZED` · `404 NOT_FOUND` (partida ou jogo não existe)
 
 ## Estatísticas
 
