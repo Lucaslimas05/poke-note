@@ -8,12 +8,15 @@
   },
   "scripts": {
     "dev:api": "pnpm --filter @pokenote/api dev",
-    "lint": "eslint .",
+    "dev:app": "pnpm --filter @pokenote/mobile start",
+    "lint": "eslint . && pnpm --filter @pokenote/mobile lint",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "app:android": "pnpm --filter @pokenote/mobile run:android",
+    "app:ios": "pnpm --filter @pokenote/mobile run:ios"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
