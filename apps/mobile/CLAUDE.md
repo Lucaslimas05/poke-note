@@ -15,3 +15,12 @@
 - Texto sempre com `<ThemedText variant="...">`, que já traz fonte, tamanho e cor. Não usar `font-bold`/`font-medium`: cada peso é uma família.
 - Não montar nome de classe dinamicamente (`bg-result-${x}`): usar um mapa com os nomes completos.
 - Sombra só no tema claro: `shadow-card dark:shadow-none`.
+
+## Telas, sessão e API
+
+- Arquivo em `src/app/` só exporta a tela de `src/screens/<Nome>/<Nome>Screen.tsx`; a lógica fica na tela.
+- Sessão em `src/store/session.ts`, única dona do token. O `_layout.tsx` raiz escolhe o grupo `(auth)` ou `(app)` por ela: para entrar ou sair, mudar a sessão (`signIn`/`signOut`), nunca navegar à mão.
+- Toda chamada passa por `apiRequest` (`src/api/client.ts`), que envia o token, grava o renovado, encerra a sessão no 401 e lança `ApiError`. As telas usam os hooks do TanStack Query em `src/api/`, nunca `fetch`.
+- Formulários: React Hook Form com `zodResolver` e o schema de `@pokenote/contracts`, campos com `<FormTextField>` e tela com `<FormScreen>`.
+- Variável nova: `src/constants/env.ts` e `.env.example`. `EXPO_PUBLIC_*` é pública, nunca segredo.
+- Ícones: `lucide-react-native`, com a cor vinda do `useTheme()`.

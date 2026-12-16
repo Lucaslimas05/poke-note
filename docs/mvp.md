@@ -84,8 +84,10 @@ Um repositório com três pacotes: a API em Node, o app em Expo e um pacote de c
 - **Deep link:** `scheme` `pokenote`, definido no `app.json`. Só minúsculas e sem a palavra "Pokémon".
 - **Validação na API:** `fastify-type-provider-zod`, usando os schemas de `contracts` em `body`, `querystring` e `response`. Sem Swagger.
 - **Autenticação:** JWT único com validade de 7 dias e renovação deslizante; revogação por tokenVersion no usuário (ver RN03). Refresh token com rotação fica para a fase 2: o dado é de baixo risco e isso corta quase um dia de trabalho. Senha com argon2.
-- **Token no app:** `react-native-keychain` para guardar o JWT criptografado pelo Android Keystore.
-- **Variáveis do app:** `react-native-config` (`API_URL`).
+- **Token no app:** `expo-secure-store` para guardar o JWT criptografado pelo Android Keystore.
+- **Variáveis do app:** `EXPO_PUBLIC_*` em `apps/mobile/.env`, lidas via `process.env` (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`). Só valores públicos: vão embutidos no bundle.
+- **Arquivos de rota finos:** cada arquivo em `src/app/` só lê os parâmetros e renderiza a tela de `src/screens/`, onde fica a lógica.
+- **Proteção por sessão:** o layout raiz usa `Stack.Protected` com a sessão como `guard`: sem token só existe o grupo `(auth)`, com token só existe o `(app)`. Nenhuma tela redireciona à mão; login, logout e 401 só mudam a sessão.
 - **Rede ruim:** TanStack Query com `retry` nas consultas e nas mutações de registro de partida, e atualização otimista na lista de partidas.
 - **Erros:** formato único de erro na API (`{ code, message, details? }`), tratado num error-handler do Fastify.
 - **Hospedagem:** Render, Railway ou Fly.io + Postgres gerenciado. Escolher pelo plano gratuito vigente.
@@ -100,7 +102,7 @@ O MVP tem cinco módulos: conta, arquétipos, decks, partidas e estatísticas. C
 - **RF01** Cadastro com nome de exibição, e-mail e senha.
 - **RF02** Login com e-mail e senha.
 - **RF03** Sessão persistente: ao abrir o app, se houver token salvo, entra direto e valida com GET /me; se a resposta for 401, vai para o login.
-- **RF04** Logout local: apaga o token do keychain e limpa o cache do TanStack Query.
+- **RF04** Logout local: apaga o token do `expo-secure-store` e limpa o cache do TanStack Query.
 - **RF05** Exclusão de conta pelo app, com confirmação digitando "EXCLUIR". Apaga usuário, decks, partidas e jogos.
 - **RN01** E-mail único, salvo em minúsculas. Senha com no mínimo 8 caracteres.
 - **RN02** Mensagem de erro de login genérica ("e-mail ou senha inválidos"), sem dizer qual dos dois está errado.
@@ -450,7 +452,7 @@ export const StatsTurnOrderResponse = z.object({
 
 **Erros.** Formato `{ code, message, details? }`. Códigos: `VALIDATION_ERROR` (400), `INVALID_CREDENTIALS` (401), `UNAUTHORIZED` (401: token ausente, expirado, inválido ou com `tokenVersion` desatualizado), `NOT_FOUND` (404), `EMAIL_TAKEN` (409), `INTERNAL` (500). Qualquer 401 fora das rotas de login faz o app limpar o token e voltar para o login.
 
-**Renovação do token.** Um hook `onSend` do Fastify, nas rotas autenticadas, confere o `iat` do token: se tiver mais de 24 horas, assina um novo com o mesmo `tv` e o devolve no header `x-renewed-token`. No app, o cliente HTTP lê esse header em toda resposta e grava o token novo no keychain. Não há endpoint de refresh.
+**Renovação do token.** Um hook `onSend` do Fastify, nas rotas autenticadas, confere o `iat` do token: se tiver mais de 24 horas, assina um novo com o mesmo `tv` e o devolve no header `x-renewed-token`. No app, o cliente HTTP lê esse header em toda resposta e grava o token novo no `expo-secure-store`. Não há endpoint de refresh.
 
 ## 6. Telas do app
 
@@ -458,7 +460,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 
 ### 6.1 Navegação
 
-- **AuthStack** (sem sessão): T01 Login → T02 Cadastro.
+- **`(auth)`** (sem sessão): T01 Login → T02 Cadastro.
 - **AppTabs** (com sessão), barra inferior com 5 itens:
   - Partidas → T03 Histórico → T04 Detalhe da partida
   - Decks → T07 Lista de decks → T08 Detalhe do deck
@@ -486,7 +488,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 ### T02 · Cadastro
 
 - **Objetivo:** criar conta.
-- **Layout:** título "Criar conta"; campos Nome de exibição, E-mail, Senha (com dica "mínimo 8 caracteres"); texto pequeno com link para a política de privacidade; botão "Criar conta"; link "Já tenho conta".
+- **Layout:** título "Criar conta"; campos Nome de exibição, E-mail, Senha (com dica "mínimo 8 caracteres"); texto pequeno com link para a política de privacidade (só aparece com a URL configurada); botão "Criar conta"; link "Já tenho conta".
 - **Estados:** validação em tempo real após sair do campo; erro "Este e-mail já está em uso" no campo E-mail.
 - **Ações:** Criar conta → entra logado em T03 (estado vazio com convite para criar o primeiro deck).
 
@@ -644,7 +646,7 @@ Dez dias úteis: quatro de API, cinco de app e um de publicação. É um ponto d
 | 2 | Banco e autenticação | Fastify + Prisma + Postgres no Docker; schema, migração e seed de arquétipos; register, login, plugin de auth com tokenVersion, renovação por header, `/me`, `DELETE /me`; error-handler | RF01–RF06, RN01–RN03 |
 | 3 | Decks e partidas | CRUD de decks; partidas criadas sem jogos e jogos adicionados um a um, cada operação em transação; cálculo de `result` (vazio = em andamento); paginação (`page`, `limit`, `inc_total`); isolamento por usuário | RF08–RF19, RN07–RN16, RN21–RN26 |
 | 4 | Estatísticas e deploy | `GET /stats/overview`, `/stats/matchups` e `/stats/turn-order` com agregados, por partida ou por jogo; `mostFaced` em `/archetypes`; deploy da API e do Postgres; testar as rotas com Insomnia/Bruno | RF20–RF23, RN17–RN20, RN27–RN28 |
-| 5 | Base do app | `create-expo-app` + `expo-dev-client`; Metro com o monorepo; react-native-config; tema; Expo Router (AuthStack + AppTabs); cliente HTTP com token no keychain, leitura do x-renewed-token e logout em 401; T01 e T02 | T01, T02, RF03 |
+| 5 | Base do app | `create-expo-app` + `expo-dev-client`; Metro com o monorepo; `EXPO_PUBLIC_API_URL`; tema; Expo Router (grupos `(auth)` e `(app)` com `Stack.Protected`); cliente HTTP com token no `expo-secure-store`, leitura do x-renewed-token e logout em 401; T01 e T02 | T01, T02, RF03 |
 | 6 | Decks no app | T07, T08, T09 e T06 (seletor reutilizável) | T06–T09 |
 | 7 | Registro de partida | T05 completa: criação da partida no primeiro jogo, jogos salvos um a um, oponente a qualquer momento, pré-preenchimento, placar ao vivo, tempo esgotado, "Próxima rodada", retry nas mutações | T05, RF13–RF17 |
 | 8 | Histórico e estatísticas | T03 com filtros, rolagem infinita e selo "em andamento"; T04 com editar e excluir; T10 com as três rotas, chave por partida/por jogo e navegação para T03 filtrada | T03, T04, T10 |
