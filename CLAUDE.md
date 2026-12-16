@@ -7,7 +7,7 @@ Diário de partidas para jogadores competitivos de TCG: registrar partidas rápi
 | Pasta                | O que é                                                                 |
 | -------------------- | ----------------------------------------------------------------------- |
 | `apps/api`           | API Node: Fastify 5 + Prisma 7 + PostgreSQL (veja `apps/api/CLAUDE.md`) |
-| `apps/mobile`        | App React Native CLI (ainda não criado)                                 |
+| `apps/mobile`        | App em Expo: Expo Router + NativeWind (veja `apps/mobile/CLAUDE.md`)    |
 | `packages/contracts` | Schemas Zod, enums e regras puras compartilhadas entre API e app        |
 
 - A raiz não tem código de aplicação: só configs compartilhadas (`tsconfig.base.json`, `eslint.config.js`, `.prettierrc`), scripts de atalho, `docker-compose.yml` e o único `pnpm-lock.yaml`.

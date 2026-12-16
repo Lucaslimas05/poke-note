@@ -30,12 +30,12 @@ O MVP é um diário de partidas para jogadores competitivos de Pokémon TCG: reg
 
 ## 2. Stack e estrutura do monorepo
 
-Um repositório com três pacotes: a API em Node, o app em React Native CLI e um pacote de contratos Zod usado pelos dois. A API é um monolito organizado por módulos.
+Um repositório com três pacotes: a API em Node, o app em Expo e um pacote de contratos Zod usado pelos dois. A API é um monolito organizado por módulos.
 
 | Parte | Tecnologias | Responsabilidade |
 | --- | --- | --- |
 | `apps/api` | Node, TypeScript, Fastify, Prisma, PostgreSQL | Autenticação, regras de negócio, persistência e cálculo das estatísticas |
-| `apps/mobile` | React Native CLI, TypeScript, React Navigation, TanStack Query, React Hook Form, Zod | Telas, formulários, cache e sincronização com a API |
+| `apps/mobile` | Expo (development build), TypeScript, Expo Router, NativeWind, TanStack Query, React Hook Form, Zod | Telas, formulários, cache e sincronização com a API |
 | `packages/contracts` | Zod, TypeScript | Schemas de entrada e saída da API, enums e tipos compartilhados |
 
 **Estrutura de pastas sugerida**
@@ -57,14 +57,16 @@ Um repositório com três pacotes: a API em Node, o app em React Native CLI e um
 │  │     ├─ env.ts           variáveis de ambiente validadas com Zod
 │  │     └─ server.ts
 │  └─ mobile/
-│     ├─ android/
+│     ├─ app.json            config do Expo; android/ e ios/ são geradas e ficam fora do git
 │     └─ src/
+│        ├─ app/             rotas do Expo Router: uma pasta por rota, com index.tsx
 │        ├─ api/             cliente HTTP, renovação de token, hooks do TanStack Query
-│        ├─ navigation/      AuthStack, AppTabs, stacks internas
 │        ├─ screens/         uma pasta por tela
 │        ├─ components/      componentes reutilizáveis
+│        ├─ constants/       paletas dos temas claro e escuro
+│        ├─ hooks/           hooks compartilhados
 │        ├─ store/           sessão e última configuração de partida
-│        └─ theme/           cores, espaçamentos, tipografia
+│        └─ global.css       tokens do guia de design como classes do NativeWind
 ├─ packages/
 │  └─ contracts/
 │     └─ src/                enums.ts, auth.ts, deck.ts, match.ts, stats.ts, index.ts
@@ -74,8 +76,12 @@ Um repositório com três pacotes: a API em Node, o app em React Native CLI e um
 
 **Decisões técnicas**
 
-- **Gerenciador:** pnpm workspaces. Se o Metro tiver problema com links simbólicos, usar `node-linker=hoisted` no `.npmrc`.
-- **Metro:** `watchFolders` apontando para `packages/contracts` e `nodeModulesPaths` para a raiz. Resolver isso no primeiro dia do app.
+- **Gerenciador:** pnpm workspaces. Se o Metro tiver problema com links simbólicos, usar `nodeLinker: hoisted` no `pnpm-workspace.yaml`.
+- **App em Expo:** roda em development build (`expo-dev-client`), nunca no Expo Go. Compilar com `pnpm app:android` na primeira vez e ao adicionar ou remover lib nativa ou config plugin; mudança só de JS apenas recarrega.
+- **Pastas nativas geradas (CNG):** `android/` e `ios/` são geradas pelo Expo a partir do `app.json` e ficam no `.gitignore`. Nenhuma edição manual nelas: toda mudança nativa vira campo do `app.json` ou config plugin.
+- **Metro:** detecção de monorepo do próprio Expo (`expo/metro-config`), sem `watchFolders` manual, salvo se faltar algo.
+- **Navegação:** Expo Router, com rotas definidas por arquivos em `src/app/`. Uma pasta por rota, com a tela no `index.tsx` (`delete-account/index.tsx`, não `delete-account.tsx`). Rotas tipadas ligadas (`experiments.typedRoutes`): `href` ou `router.push` para rota inexistente dá erro de tipo.
+- **Deep link:** `scheme` `pokenote`, definido no `app.json`. Só minúsculas e sem a palavra "Pokémon".
 - **Validação na API:** `fastify-type-provider-zod`, usando os schemas de `contracts` em `body`, `querystring` e `response`. Sem Swagger.
 - **Autenticação:** JWT único com validade de 7 dias e renovação deslizante; revogação por tokenVersion no usuário (ver RN03). Refresh token com rotação fica para a fase 2: o dado é de baixo risco e isso corta quase um dia de trabalho. Senha com argon2.
 - **Token no app:** `react-native-keychain` para guardar o JWT criptografado pelo Android Keystore.
@@ -464,7 +470,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 ### 6.2 Diretrizes visuais
 
 - Tema escuro como padrão (uso em ginásio e em casa à noite), com cor de destaque única para ações principais.
-- Cores semânticas fixas: vitória verde, derrota vermelho, empate âmbar. Sempre acompanhadas de letra (V, D, E), nunca só cor.
+- Cores semânticas fixas: vitória verde, derrota vermelho, empate cinza. Sempre acompanhadas de letra (V, D, E), nunca só cor.
 - Alvos de toque com pelo menos 48 dp; os botões de resultado no registro com pelo menos 64 dp de altura.
 - Arquétipo representado por um selo arredondado com as iniciais ou um ícone genérico de tipo. Sem imagens oficiais.
 - Tipografia com números tabulares nas estatísticas, para as colunas alinharem.
@@ -490,7 +496,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 - **Layout:**
   - Cabeçalho "Partidas".
   - Linha de filtros em chips roláveis: Deck (todos ou um; abre no deck ativo), Contexto (todos ou um).
-  - Lista agrupada por dia ("Hoje", "Ontem", "23 nov"). Cada item: selo do arquétipo do oponente; nome do oponente em destaque ("Oponente não informado" quando vazio; no "Outro", o nome livre); abaixo, nome do meu deck · contexto · MD1/MD3; à direita, selo do resultado (V verde, D vermelho, E âmbar) e o placar da série (2-1, 1-0), ou o selo neutro **"Em andamento"** com o placar parcial quando a partida ainda não tem resultado; pequeno indicador de quem começou no jogo 1.
+  - Lista agrupada por dia ("Hoje", "Ontem", "23 nov"). Cada item: selo do arquétipo do oponente; nome do oponente em destaque ("Oponente não informado" quando vazio; no "Outro", o nome livre); abaixo, nome do meu deck · contexto · MD1/MD3; à direita, selo do resultado (V verde, D vermelho, E cinza) e o placar da série (2-1, 1-0), ou o selo neutro **"Em andamento"** com o placar parcial quando a partida ainda não tem resultado; pequeno indicador de quem começou no jogo 1.
   - Rolagem infinita com carregamento no fim.
 - **Estados:** vazio sem decks ("Crie seu primeiro deck para registrar partidas" + botão → T09); vazio com decks ("Nenhuma partida ainda" + botão "Registrar partida" → T05); vazio por filtro ("Nenhuma partida com esses filtros" + "Limpar filtros").
 - **Ações:** tocar no item → T04 (partida em andamento abre T05 para continuar o registro). Puxar para atualizar.
@@ -559,7 +565,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 - **Objetivo:** responder "quanto eu ganho contra cada deck".
 - **Layout:**
   - Filtros no topo: seletor de deck (Todos os decks ou um, **só decks não arquivados**; abre no deck ativo); chips de contexto (Tudo | Treino | Oficiais); chips de período (30 dias | 90 dias | Tudo); chave **"Por partida | Por jogo"** (vale para a visão geral e os matchups).
-  - Cartão de visão geral: taxa de vitória em número grande, V-D-E e total de partidas (ou de jogos); barra horizontal dividida em verde, vermelho e âmbar.
+  - Cartão de visão geral: taxa de vitória em número grande, V-D-E e total de partidas (ou de jogos); barra horizontal dividida em verde, vermelho e cinza.
   - Cartão "Quem começa": duas colunas, "Comecei" e "Oponente começou", cada uma com taxa de vitória e número de jogos.
   - Tabela "Matchups": linhas com selo e nome do arquétipo, V-D-E, n, e uma barra horizontal com a porcentagem ao lado. Linhas com n menor que 5 em cinza com selo "poucos dados". Ordenada por n, com rolagem infinita. "Outro" é uma linha só.
   - Cada bloco carrega da sua rota (`/stats/overview`, `/stats/turn-order`, `/stats/matchups`), em paralelo e com os mesmos filtros; um bloco com erro não derruba os outros.
@@ -620,7 +626,7 @@ Tudo abaixo foi cortado de propósito para caber em 10 dias. A fase 2 fortalece 
 | 4 | Sincronização do catálogo com o Limitless TCG | Alto | Médio | Job agendado em `/games/PTCG/decks`; exige chave aprovada |
 | 4 | Evento com rodadas e pontuação 3/1/0 | Médio | Médio | Entidade `Event`; sem tie-breaks |
 | 4 | Parser da lista do TCG Live + dados de cartas (TCGdex) | Médio | Alto | Contagem, validação de 60 cartas, legalidade |
-| 4 | Compartilhar lista por link ou QR code | Médio | Baixo | Deep link no React Navigation |
+| 4 | Compartilhar lista por link ou QR code | Médio | Baixo | Deep link no Expo Router |
 | 5 | Calculadora de consistência da lista | Alto | Médio | Probabilidades de abertura e de prêmios |
 | 5 | Detecção automática do arquétipo pela lista | Médio | Médio | Usa as regras de `cards` do Limitless |
 | 5 | Modo offline com fila local de partidas | Médio | Alto | Só se o sinal ruim nos eventos virar reclamação recorrente |
@@ -638,7 +644,7 @@ Dez dias úteis: quatro de API, cinco de app e um de publicação. É um ponto d
 | 2 | Banco e autenticação | Fastify + Prisma + Postgres no Docker; schema, migração e seed de arquétipos; register, login, plugin de auth com tokenVersion, renovação por header, `/me`, `DELETE /me`; error-handler | RF01–RF06, RN01–RN03 |
 | 3 | Decks e partidas | CRUD de decks; partidas criadas sem jogos e jogos adicionados um a um, cada operação em transação; cálculo de `result` (vazio = em andamento); paginação (`page`, `limit`, `inc_total`); isolamento por usuário | RF08–RF19, RN07–RN16, RN21–RN26 |
 | 4 | Estatísticas e deploy | `GET /stats/overview`, `/stats/matchups` e `/stats/turn-order` com agregados, por partida ou por jogo; `mostFaced` em `/archetypes`; deploy da API e do Postgres; testar as rotas com Insomnia/Bruno | RF20–RF23, RN17–RN20, RN27–RN28 |
-| 5 | Base do app | `init` do React Native CLI; Metro com o monorepo; react-native-config; tema; React Navigation (AuthStack + AppTabs); cliente HTTP com token no keychain, leitura do x-renewed-token e logout em 401; T01 e T02 | T01, T02, RF03 |
+| 5 | Base do app | `create-expo-app` + `expo-dev-client`; Metro com o monorepo; react-native-config; tema; Expo Router (AuthStack + AppTabs); cliente HTTP com token no keychain, leitura do x-renewed-token e logout em 401; T01 e T02 | T01, T02, RF03 |
 | 6 | Decks no app | T07, T08, T09 e T06 (seletor reutilizável) | T06–T09 |
 | 7 | Registro de partida | T05 completa: criação da partida no primeiro jogo, jogos salvos um a um, oponente a qualquer momento, pré-preenchimento, placar ao vivo, tempo esgotado, "Próxima rodada", retry nas mutações | T05, RF13–RF17 |
 | 8 | Histórico e estatísticas | T03 com filtros, rolagem infinita e selo "em andamento"; T04 com editar e excluir; T10 com as três rotas, chave por partida/por jogo e navegação para T03 filtrada | T03, T04, T10 |

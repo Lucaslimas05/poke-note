@@ -10,40 +10,38 @@ Mudanças decididas durante o desenvolvimento que ainda **não estão** no [docu
 
 ## Alterações pendentes
 
-| #   | Alteração                                              | Afeta                                                      | Status   |
-| --- | ------------------------------------------------------ | ---------------------------------------------------------- | -------- |
-| 1   | App em Expo com development build, não RN CLI          | `apps/mobile`, mvp.md (seções 2, 8 e 9), CLAUDE.md da raiz | Decidida |
-| 2   | Navegação com Expo Router, não React Navigation direto | `apps/mobile`, mvp.md (seções 2, 6.1, 8 e 9)               | Decidida |
+| #   | Alteração                                                | Afeta                                              | Status   |
+| --- | -------------------------------------------------------- | -------------------------------------------------- | -------- |
+| 1   | Token, variáveis e publicação com as ferramentas do Expo | `apps/mobile`, mvp.md (seções 2, 3.1, 5, 7, 8 e 9) | Decidida |
+| 2   | Árvore de rotas e proteção por sessão no Expo Router     | `apps/mobile`, mvp.md (seções 2, 6.1 e 9)          | Decidida |
 
-### 1. App em Expo com development build
+O que já foi feito destas duas alterações (app em Expo com development build, pastas nativas geradas, Metro, Expo Router, rotas tipadas, deep link) está no [mvp.md](mvp.md). Aqui fica só o que falta.
 
-**Era:** app em React Native CLI, com as pastas `android/` e `ios/` versionadas e editadas à mão, `react-native-config` para variáveis, `react-native-keychain` para o token e Metro configurado à mão para o monorepo.
+### 1. Token, variáveis e publicação com as ferramentas do Expo
 
-**Passa a ser:** app em Expo (SDK mais recente na criação), rodando em **development build** (`expo-dev-client`), nunca no Expo Go. Motivo: aprender o ecossistema Expo (CNG, config plugins, EAS) e reduzir a manutenção nativa, sem perder acesso a libs nativas.
+**Era:** `react-native-config` para variáveis, `react-native-keychain` para o token e release assinado à mão com `bundleRelease`.
+
+**Passa a ser:** `EXPO_PUBLIC_*`, `expo-secure-store` e EAS.
 
 **Regras:**
 
-- **CNG (pastas nativas geradas):** `android/` e `ios/` são geradas pelo `npx expo prebuild` a partir do `app.config.ts` e ficam no `.gitignore`. Nenhuma edição manual nelas: toda mudança nativa (permissões, scheme, Gradle) vira campo do `app.config.ts` ou config plugin.
-- **Development build:** compilada com `npx expo run:android` (local) ou `eas build --profile development`. Mudou só JS, recarrega; adicionou ou removeu lib nativa ou config plugin, compila de novo.
 - **Variáveis do app:** `EXPO_PUBLIC_API_URL`, lida via `process.env`, no lugar do `react-native-config`. Só valores públicos: nada de segredo em `EXPO_PUBLIC_*`, porque vão embutidos no bundle.
-- **Token no app:** `expo-secure-store` no lugar do `react-native-keychain` (também criptografa com o Android Keystore). Logout e renovação pelo `x-renewed-token` gravam e apagam por ele.
-- **Monorepo:** o Metro usa a detecção de monorepo do próprio Expo (`expo/metro-config`), sem `watchFolders` manual, salvo se faltar algo. Se os links simbólicos do pnpm derem problema, ativar `nodeLinker: hoisted` no `pnpm-workspace.yaml` (não no `.npmrc`). O `@pokenote/contracts` continua consumido como fonte TS.
-- **Navegação:** Expo Router, ver alteração 2.
+- **Token no app:** `expo-secure-store` no lugar do `react-native-keychain` (também criptografa com o Android Keystore). Logout e renovação pelo `x-renewed-token` gravam e apagam por ele. A lib já está instalada; falta o uso.
 - **Build de release e publicação:** AAB gerado por `eas build --profile production` (ou `eas build --local`), com a keystore de upload gerenciada pelo EAS ou guardada fora do repositório. Envio à Google Play pelo EAS Submit ou manual; o Fastlane `supply` da fase 2 passa a ser opcional.
-- **Sem mudança:** TypeScript, TanStack Query, React Hook Form, Zod, telas, regras de rede ruim e Maestro (fase 2).
 
 **Ao incorporar ao mvp.md:**
 
-- Seção 2: texto de abertura, linha de `apps/mobile` na tabela, pasta `android/` na estrutura (passa a ser gerada) e as decisões técnicas de gerenciador, Metro, token e variáveis.
+- Seção 2: decisões técnicas de token e variáveis.
+- Seções 3.1 (RF04) e 5 (renovação do token): `expo-secure-store` no lugar de keychain.
+- Seção 7: `eas build` no lugar de `./gradlew bundleRelease`.
 - Seção 8: observação do item de CI (EAS Submit no lugar do Fastlane `supply`).
-- Seção 9: dia 5 (`create-expo-app` + `expo-dev-client` no lugar do `init` do CLI; `EXPO_PUBLIC_API_URL`; `expo-secure-store`) e dia 9 (`eas build` no lugar de assinatura manual e `bundleRelease`).
-- CLAUDE.md da raiz: descrição de `apps/mobile` na tabela do monorepo.
+- Seção 9: dia 5 (`EXPO_PUBLIC_API_URL`; `expo-secure-store`) e dia 9 (`eas build` no lugar de assinatura manual e `bundleRelease`).
 
-### 2. Navegação com Expo Router
+### 2. Árvore de rotas e proteção por sessão no Expo Router
 
-**Era:** React Navigation configurado em código, na pasta `src/navigation/` (AuthStack, AppTabs e stacks internas).
+**Era:** AuthStack, AppTabs e stacks internas do React Navigation, configurados em código.
 
-**Passa a ser:** Expo Router, com rotas definidas por arquivos em `src/app/`. Ele usa o React Navigation por baixo, então os conceitos (stack, tabs, modal) são os mesmos. Motivo: aprendizado, junto com a alteração 1, e deep links prontos para a fase 4 (compartilhar lista por link).
+**Passa a ser:** grupos de rotas do Expo Router, com a sessão decidindo qual grupo existe. Hoje só existem o layout raiz e uma tela inicial provisória.
 
 **Regras:**
 
@@ -74,18 +72,14 @@ Mudanças decididas durante o desenvolvimento que ainda **não estão** no [docu
      └─ deck/[id]/edit/index.tsx    T09 edição
   ```
 
-- **Uma pasta por rota:** a tela fica sempre no `index.tsx` da pasta (`delete-account/index.tsx`, não `delete-account.tsx`). A URL é a mesma.
 - **Proteção por sessão:** o layout raiz usa `Stack.Protected` com a sessão como `guard`: sem token só existe `(auth)`, com token só existe `(app)`. Nada de redirecionar manualmente em cada tela. Logout, 401 e exclusão de conta só limpam a sessão; o roteador troca de grupo sozinho.
 - **Botão central:** a aba `new-match` não tem tela; o `tabPress` dela é cancelado e faz `router.push('/match/new')`.
-- **Arquivos de rota finos:** cada arquivo em `src/app/` só lê os parâmetros e renderiza a tela de `src/screens/`. A lógica fica nas telas, como antes; `src/navigation/` deixa de existir.
+- **Arquivos de rota finos:** cada arquivo em `src/app/` só lê os parâmetros e renderiza a tela de `src/screens/`. A lógica fica nas telas, como antes.
 - **Filtros pela URL:** navegação filtrada (T03 por deck e arquétipo, T10 por deck) passa os filtros como search params (`/matches?deckId=...&archetypeId=...`), lidos com `useLocalSearchParams` e validados com Zod antes de ir para a query.
-- **Rotas tipadas:** `experiments.typedRoutes` ligado no `app.config.ts`, para `href` e `router.push` darem erro de tipo em rota inexistente.
 - **T06 (seletor de arquétipo) não é rota:** continua componente de bottom sheet, porque devolve um valor para a tela que o abriu (T05 ou T09), e passar retorno entre rotas é frágil.
-- **Deep link:** `scheme` definido no `app.config.ts`, sem a palavra "Pokémon".
 
 **Ao incorporar ao mvp.md:**
 
-- Seção 2: Expo Router na linha de `apps/mobile` e, na estrutura de pastas, `src/app/` no lugar de `src/navigation/`.
+- Seção 2: arquivos de rota finos e filtros pela URL nas decisões técnicas.
 - Seção 6.1: os nomes AuthStack e AppTabs viram os grupos `(auth)` e `(app)/(tabs)`; a hierarquia das telas não muda.
-- Seção 8: deep link "no Expo Router" no item de compartilhar lista.
-- Seção 9: dia 5 com Expo Router e `Stack.Protected` no lugar de React Navigation (AuthStack + AppTabs).
+- Seção 9: dia 5 com os grupos de rotas e `Stack.Protected` no lugar de AuthStack + AppTabs.
