@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T03 · Histórico + Seletor de Deck — Protótipo (Arena noturna & Fichário de colecionador)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+      --overlay: rgba(14, 18, 32, 0.70);
+
+      --title-display: #E8EAF2;
+      --score-color: #FFCC00;
+      --tab-active: #FFCC00;
+
+      --result-win: #2BC275;
+      --result-win-bg: #123326;
+      --result-win-text: #7EE2AE;
+
+      --result-loss: #F0565C;
+      --result-loss-bg: #3A1A22;
+      --result-loss-text: #FF9EA2;
+
+      --result-draw: #8A93AD;
+      --result-draw-bg: #262D45;
+      --result-draw-text: #C3C9DA;
+
+      --inprogress-stripe: #3B6EF5;
+      --inprogress-bg: #242B45;
+      --inprogress-text: #E8EAF2;
+
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+      --skeleton-base: #1A2036;
+      --skeleton-shine: #242B45;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+      --overlay: rgba(31, 31, 36, 0.50);
+
+      --title-display: #1D3E6E;
+      --score-color: #1D3E6E;
+      --tab-active: #1D3E6E;
+
+      --result-win: #1F9D5C;
+      --result-win-bg: #DDF3E6;
+      --result-win-text: #0F5C36;
+
+      --result-loss: #C42B3A;
+      --result-loss-bg: #FBE1E3;
+      --result-loss-text: #7A1522;
+
+      --result-draw: #8A8790;
+      --result-draw-bg: #ECEAE4;
+      --result-draw-text: #45434A;
+
+      --inprogress-stripe: #1D3E6E;
+      --inprogress-bg: #ECEAE4;
+      --inprogress-text: #1F1F24;
+
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+      --skeleton-base: #ECE7DC;
+      --skeleton-shine: #F6F2E9;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* Barra externa de controle de estados */
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 920px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    /* Grade lado a lado dos dois temas */
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    /* Moldura do aparelho (375 x 812) */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    /* Status bar simulada */
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       CABEÇALHO E FILTROS (T03)
+       ========================================================= */
+    .screen-header {
+      padding: var(--space-sm) var(--space-lg) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .screen-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 32px;
+      color: var(--title-display);
+      letter-spacing: 0.2px;
+    }
+
+    .match-count-pill {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-chip {
+      height: 32px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .filter-chip.is-active {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-secondary);
+    }
+
+    /* Área rolável da lista */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xs) var(--space-lg) var(--space-xl);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    .day-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .day-header {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 2px;
+    }
+
+    /* =========================================================
+       CARD DE PARTIDA (Somente V, D, E nos resultados)
+       ========================================================= */
+    .match-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg) var(--space-lg) var(--space-lg) 20px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: background-color 0.15s ease;
+    }
+
+    .match-card:hover {
+      background: var(--surface-raised);
+    }
+
+    .match-card__stripe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+
+    .match-card--win .match-card__stripe { background: var(--result-win); }
+    .match-card--loss .match-card__stripe { background: var(--result-loss); }
+    .match-card--draw .match-card__stripe { background: var(--result-draw); }
+    .match-card--inprogress .match-card__stripe { background: var(--inprogress-stripe); }
+
+    .match-card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .match-overline {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .match-score-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .match-score {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 20px;
+      line-height: 22px;
+      color: var(--score-color);
+    }
+
+    .result-chip {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .result-chip--win {
+      background: var(--result-win-bg);
+      color: var(--result-win-text);
+    }
+
+    .result-chip--loss {
+      background: var(--result-loss-bg);
+      color: var(--result-loss-text);
+    }
+
+    .result-chip--draw {
+      background: var(--result-draw-bg);
+      color: var(--result-draw-text);
+    }
+
+    .result-chip--inprogress {
+      background: var(--inprogress-bg);
+      color: var(--inprogress-text);
+      border: 1px solid var(--border);
+    }
+
+    .match-card__middle {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .archetype-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .archetype-badge--unknown {
+      color: var(--text-secondary);
+      border-style: dashed;
+    }
+
+    .match-decks {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .opponent-name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .opponent-name--empty {
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .my-deck-name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .match-card__bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      padding-top: 2px;
+    }
+
+    .turn-order-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .list-footer-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0 var(--space-md);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .mini-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--secondary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* =========================================================
+       ESTADOS: VAZIO / ERRO / SKELETON
+       ========================================================= */
+    .state-view {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 48px var(--space-lg);
+      gap: var(--space-md);
+      min-height: 440px;
+    }
+
+    .state-view.is-visible {
+      display: flex;
+    }
+
+    .state-icon-box {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .state-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .state-desc {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-secondary);
+      max-width: 260px;
+    }
+
+    .btn-primary {
+      height: 48px;
+      padding: 0 var(--space-xl);
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+      margin-top: var(--space-sm);
+    }
+
+    .btn-secondary {
+      height: 48px;
+      padding: 0 var(--space-xl);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+      margin-top: var(--space-sm);
+    }
+
+    .skeleton-list {
+      display: none;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .skeleton-list.is-visible {
+      display: flex;
+    }
+
+    .skeleton-card {
+      height: 124px;
+      border-radius: var(--radius-lg);
+      background: var(--skeleton-base);
+      border: 1px solid var(--border);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .skeleton-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+      transform: translateX(-100%);
+      animation: shimmer 1.4s infinite;
+    }
+
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    .sk-line {
+      height: 12px;
+      border-radius: 6px;
+      background: var(--border);
+      opacity: 0.55;
+    }
+
+    .sk-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sk-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--border);
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       TAB BAR INFERIOR
+       ========================================================= */
+    .tab-bar {
+      height: 76px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 14px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      height: 48px;
+    }
+
+    .tab-item.is-active {
+      color: var(--tab-active);
+    }
+
+    .tab-label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 11px;
+      line-height: 14px;
+    }
+
+    .tab-fab-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-fab {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transform: translateY(-10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .tab-fab:active {
+      background: var(--primary-pressed);
+    }
+
+    /* =========================================================
+       MODAL BOTTOM SHEET — SELETOR DE DECK
+       ========================================================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      z-index: 20;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .bottom-sheet {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: var(--space-sm) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      max-height: 78%;
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: var(--radius-full);
+      background: var(--border);
+      align-self: center;
+      margin-bottom: var(--space-xs);
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .sheet-close {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-right: -8px;
+    }
+
+    .sheet-close:hover {
+      background: var(--surface-raised);
+      color: var(--text-primary);
+    }
+
+    .sheet-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      overflow-y: auto;
+      padding-bottom: var(--space-xs);
+      scrollbar-width: none;
+    }
+
+    .sheet-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sheet-section-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-top: var(--space-xs);
+    }
+
+    .deck-option {
+      width: 100%;
+      min-height: 58px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .deck-option:hover {
+      background: var(--surface-raised);
+    }
+
+    .deck-option.is-selected {
+      background: var(--surface-raised);
+      border-color: var(--secondary);
+    }
+
+    .deck-option__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .deck-option__icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .deck-option.is-selected .deck-option__icon {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+
+    .deck-option__text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .deck-option__name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deck-option__meta {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .deck-option__check {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--secondary);
+      opacity: 0;
+      flex-shrink: 0;
+    }
+
+    .deck-option.is-selected .deck-option__check {
+      opacity: 1;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Controle de estados da T03 + Modal de Deck -->
+  <div class="preview-toolbar" role="group" aria-label="Estados da tela T03">
+    <span class="preview-toolbar__label">Estado T03:</span>
+    <button class="state-btn is-active" data-state="populated">Lista com partidas</button>
+    <button class="state-btn" data-state="deck-modal">Modal: Seletor de deck</button>
+    <button class="state-btn" data-state="loading">Carregando (Skeleton)</button>
+    <button class="state-btn" data-state="empty-no-decks">Vazio (sem decks)</button>
+    <button class="state-btn" data-state="empty-with-decks">Vazio (com decks)</button>
+    <button class="state-btn" data-state="empty-filtered">Vazio (por filtro)</button>
+    <button class="state-btn" data-state="error">Erro de rede</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         TEMA ESCURO — ARENA NOTURNA (Padrão)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup>
+        <div class="status-bar">
+          <span>21:44</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="screen-header">
+          <div class="header-top">
+            <h1 class="screen-title">Partidas</h1>
+            <span class="match-count-pill" data-count-label>18 partidas</span>
+          </div>
+
+          <div class="filter-row" data-filter-bar>
+            <button type="button" class="filter-chip" data-chip="deck" data-open-deck-modal>
+              <span data-deck-chip-label>Deck: Todos</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button type="button" class="filter-chip is-active" data-chip="ctx-all">Todos</button>
+            <button type="button" class="filter-chip" data-chip="ctx-cup">League Cup</button>
+            <button type="button" class="filter-chip" data-chip="ctx-league">Liga local</button>
+            <button type="button" class="filter-chip" data-chip="ctx-train">Treino</button>
+            <button type="button" class="filter-chip" data-chip="ctx-reg">Regional</button>
+          </div>
+        </header>
+
+        <main class="scroll-content">
+          <div data-view="populated">
+            <section class="day-group">
+              <h2 class="day-header">Hoje</h2>
+
+              <button type="button" class="match-card match-card--inprogress">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">League Cup · MD3</span>
+                  <div class="match-score-group">
+                    <span class="match-score">1–1</span>
+                    <span class="result-chip result-chip--inprogress">Em andamento</span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge">GD</div>
+                  <div class="match-decks">
+                    <span class="opponent-name">Gardevoir ex</span>
+                    <span class="my-deck-name">Seu deck: Dragapult Dusknoir</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Jogo 1: Comecei
+                  </span>
+                  <span>15:10</span>
+                </div>
+              </button>
+
+              <button type="button" class="match-card match-card--win">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">League Cup · MD3</span>
+                  <div class="match-score-group">
+                    <span class="match-score">2–1</span>
+                    <span class="result-chip result-chip--win">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      V
+                    </span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge">CH</div>
+                  <div class="match-decks">
+                    <span class="opponent-name">Charizard Pidgeot</span>
+                    <span class="my-deck-name">Seu deck: Dragapult Dusknoir</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    Jogo 1: Oponente começou
+                  </span>
+                  <span>13:45</span>
+                </div>
+              </button>
+            </section>
+
+            <section class="day-group">
+              <h2 class="day-header">Ontem</h2>
+
+              <button type="button" class="match-card match-card--loss">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">Liga local · MD1</span>
+                  <div class="match-score-group">
+                    <span class="match-score">0–1</span>
+                    <span class="result-chip result-chip--loss">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      D
+                    </span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge archetype-badge--unknown">?</div>
+                  <div class="match-decks">
+                    <span class="opponent-name opponent-name--empty">Oponente não informado</span>
+                    <span class="my-deck-name">Seu deck: Raging Bolt Ogerpon</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Jogo 1: Comecei
+                  </span>
+                  <span>20:15</span>
+                </div>
+              </button>
+
+              <button type="button" class="match-card match-card--draw">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">Treino · MD3</span>
+                  <div class="match-score-group">
+                    <span class="match-score">1–1</span>
+                    <span class="result-chip result-chip--draw">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></svg>
+                      E
+                    </span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge">OT</div>
+                  <div class="match-decks">
+                    <span class="opponent-name">Ceruledge ex</span>
+                    <span class="my-deck-name">Seu deck: Dragapult Dusknoir</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Jogo 1: Não sei
+                  </span>
+                  <span>18:00</span>
+                </div>
+              </button>
+            </section>
+
+            <div class="list-footer-loading">
+              <span class="mini-spinner"></span>
+              <span>Carregando mais partidas…</span>
+            </div>
+          </div>
+
+          <div class="skeleton-list" data-view="loading">
+            <div class="skeleton-card">
+              <div class="sk-row" style="justify-content: space-between;">
+                <div class="sk-line" style="width: 110px;"></div>
+                <div class="sk-line" style="width: 64px;"></div>
+              </div>
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 60%;"></div>
+                  <div class="sk-line" style="width: 42%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 35%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row" style="justify-content: space-between;">
+                <div class="sk-line" style="width: 96px;"></div>
+                <div class="sk-line" style="width: 64px;"></div>
+              </div>
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 52%;"></div>
+                  <div class="sk-line" style="width: 48%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 30%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row" style="justify-content: space-between;">
+                <div class="sk-line" style="width: 120px;"></div>
+                <div class="sk-line" style="width: 64px;"></div>
+              </div>
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 68%;"></div>
+                  <div class="sk-line" style="width: 38%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 40%;"></div>
+            </div>
+          </div>
+
+          <div class="state-view" data-view="empty-no-decks">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="12" height="16" rx="2"/>
+                <path d="M8 2h10a2 2 0 0 1 2 2v14"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Crie seu primeiro deck</h2>
+            <p class="state-desc">Crie seu primeiro deck para começar a registrar suas partidas e acompanhar matchups.</p>
+            <button type="button" class="btn-primary">Criar deck</button>
+          </div>
+
+          <div class="state-view" data-view="empty-with-decks">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Nenhuma partida ainda</h2>
+            <p class="state-desc">Registre seu primeiro jogo de treino, liga ou torneio em poucos toques.</p>
+            <button type="button" class="btn-primary">Registrar partida</button>
+          </div>
+
+          <div class="state-view" data-view="empty-filtered">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Nenhuma partida encontrada</h2>
+            <p class="state-desc">Nenhuma partida com esses filtros.</p>
+            <button type="button" class="btn-secondary" data-clear-filters>Limpar filtros</button>
+          </div>
+
+          <div class="state-view" data-view="error">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--result-loss)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Erro ao carregar</h2>
+            <p class="state-desc">Não foi possível buscar suas partidas. Verifique sua conexão.</p>
+            <button type="button" class="btn-secondary" data-retry>Tentar novamente</button>
+          </div>
+        </main>
+
+        <nav class="tab-bar" aria-label="Navegação principal">
+          <button type="button" class="tab-item is-active">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+            </svg>
+            <span class="tab-label">Partidas</span>
+          </button>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="5" width="12" height="16" rx="2"/>
+              <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+            </svg>
+            <span class="tab-label">Decks</span>
+          </button>
+
+          <div class="tab-fab-slot">
+            <button type="button" class="tab-fab" aria-label="Registrar partida">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            <span class="tab-label">Estatísticas</span>
+          </button>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </nav>
+
+        <!-- MODAL BOTTOM SHEET: SELETOR DE DECK -->
+        <div class="modal-backdrop" data-deck-modal aria-modal="true" role="dialog" aria-label="Selecionar deck">
+          <div class="bottom-sheet" data-sheet>
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <h2 class="sheet-title">Selecionar deck</h2>
+              <button type="button" class="sheet-close" data-close-deck-modal aria-label="Fechar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="sheet-list">
+              <button type="button" class="deck-option is-selected" data-deck-id="all" data-deck-label="Todos">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="4" y="5" width="12" height="16" rx="2"/>
+                      <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+                    </svg>
+                  </div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Todos os decks</span>
+                    <span class="deck-option__meta">Mostrar todas as partidas</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <span class="sheet-section-label">Seus decks</span>
+
+              <button type="button" class="deck-option" data-deck-id="dragapult" data-deck-label="Dragapult Dusknoir">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">DR</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Dragapult Dusknoir</span>
+                    <span class="deck-option__meta">Dragapult ex</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <button type="button" class="deck-option" data-deck-id="bolt" data-deck-label="Raging Bolt Ogerpon">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">RB</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Raging Bolt Ogerpon</span>
+                    <span class="deck-option__meta">Raging Bolt ex</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <button type="button" class="deck-option" data-deck-id="zard" data-deck-label="Charizard Liga">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">CH</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Charizard Liga</span>
+                    <span class="deck-option__meta">Charizard Pidgeot</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <span class="sheet-section-label">Arquivados</span>
+
+              <button type="button" class="deck-option" data-deck-id="lugia" data-deck-label="Lugia VSTAR">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">LG</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Lugia VSTAR</span>
+                    <span class="deck-option__meta">Lugia Archeops · Arquivado</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TEMA CLARO — FICHÁRIO DE COLECIONADOR
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup>
+        <div class="status-bar">
+          <span>21:44</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="screen-header">
+          <div class="header-top">
+            <h1 class="screen-title">Partidas</h1>
+            <span class="match-count-pill" data-count-label>18 partidas</span>
+          </div>
+
+          <div class="filter-row" data-filter-bar>
+            <button type="button" class="filter-chip" data-chip="deck" data-open-deck-modal>
+              <span data-deck-chip-label>Deck: Todos</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button type="button" class="filter-chip is-active" data-chip="ctx-all">Todos</button>
+            <button type="button" class="filter-chip" data-chip="ctx-cup">League Cup</button>
+            <button type="button" class="filter-chip" data-chip="ctx-league">Liga local</button>
+            <button type="button" class="filter-chip" data-chip="ctx-train">Treino</button>
+            <button type="button" class="filter-chip" data-chip="ctx-reg">Regional</button>
+          </div>
+        </header>
+
+        <main class="scroll-content">
+          <div data-view="populated">
+            <section class="day-group">
+              <h2 class="day-header">Hoje</h2>
+
+              <button type="button" class="match-card match-card--inprogress">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">League Cup · MD3</span>
+                  <div class="match-score-group">
+                    <span class="match-score">1–1</span>
+                    <span class="result-chip result-chip--inprogress">Em andamento</span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge">GD</div>
+                  <div class="match-decks">
+                    <span class="opponent-name">Gardevoir ex</span>
+                    <span class="my-deck-name">Seu deck: Dragapult Dusknoir</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Jogo 1: Comecei
+                  </span>
+                  <span>15:10</span>
+                </div>
+              </button>
+
+              <button type="button" class="match-card match-card--win">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">League Cup · MD3</span>
+                  <div class="match-score-group">
+                    <span class="match-score">2–1</span>
+                    <span class="result-chip result-chip--win">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      V
+                    </span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge">CH</div>
+                  <div class="match-decks">
+                    <span class="opponent-name">Charizard Pidgeot</span>
+                    <span class="my-deck-name">Seu deck: Dragapult Dusknoir</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    Jogo 1: Oponente começou
+                  </span>
+                  <span>13:45</span>
+                </div>
+              </button>
+            </section>
+
+            <section class="day-group">
+              <h2 class="day-header">Ontem</h2>
+
+              <button type="button" class="match-card match-card--loss">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">Liga local · MD1</span>
+                  <div class="match-score-group">
+                    <span class="match-score">0–1</span>
+                    <span class="result-chip result-chip--loss">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      D
+                    </span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge archetype-badge--unknown">?</div>
+                  <div class="match-decks">
+                    <span class="opponent-name opponent-name--empty">Oponente não informado</span>
+                    <span class="my-deck-name">Seu deck: Raging Bolt Ogerpon</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Jogo 1: Comecei
+                  </span>
+                  <span>20:15</span>
+                </div>
+              </button>
+
+              <button type="button" class="match-card match-card--draw">
+                <span class="match-card__stripe"></span>
+                <div class="match-card__top">
+                  <span class="match-overline">Treino · MD3</span>
+                  <div class="match-score-group">
+                    <span class="match-score">1–1</span>
+                    <span class="result-chip result-chip--draw">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></svg>
+                      E
+                    </span>
+                  </div>
+                </div>
+                <div class="match-card__middle">
+                  <div class="archetype-badge">OT</div>
+                  <div class="match-decks">
+                    <span class="opponent-name">Ceruledge ex</span>
+                    <span class="my-deck-name">Seu deck: Dragapult Dusknoir</span>
+                  </div>
+                </div>
+                <div class="match-card__bottom">
+                  <span class="turn-order-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Jogo 1: Não sei
+                  </span>
+                  <span>18:00</span>
+                </div>
+              </button>
+            </section>
+
+            <div class="list-footer-loading">
+              <span class="mini-spinner"></span>
+              <span>Carregando mais partidas…</span>
+            </div>
+          </div>
+
+          <div class="skeleton-list" data-view="loading">
+            <div class="skeleton-card">
+              <div class="sk-row" style="justify-content: space-between;">
+                <div class="sk-line" style="width: 110px;"></div>
+                <div class="sk-line" style="width: 64px;"></div>
+              </div>
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 60%;"></div>
+                  <div class="sk-line" style="width: 42%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 35%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row" style="justify-content: space-between;">
+                <div class="sk-line" style="width: 96px;"></div>
+                <div class="sk-line" style="width: 64px;"></div>
+              </div>
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 52%;"></div>
+                  <div class="sk-line" style="width: 48%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 30%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row" style="justify-content: space-between;">
+                <div class="sk-line" style="width: 120px;"></div>
+                <div class="sk-line" style="width: 64px;"></div>
+              </div>
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 68%;"></div>
+                  <div class="sk-line" style="width: 38%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 40%;"></div>
+            </div>
+          </div>
+
+          <div class="state-view" data-view="empty-no-decks">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="12" height="16" rx="2"/>
+                <path d="M8 2h10a2 2 0 0 1 2 2v14"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Crie seu primeiro deck</h2>
+            <p class="state-desc">Crie seu primeiro deck para começar a registrar suas partidas e acompanhar matchups.</p>
+            <button type="button" class="btn-primary">Criar deck</button>
+          </div>
+
+          <div class="state-view" data-view="empty-with-decks">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Nenhuma partida ainda</h2>
+            <p class="state-desc">Registre seu primeiro jogo de treino, liga ou torneio em poucos toques.</p>
+            <button type="button" class="btn-primary">Registrar partida</button>
+          </div>
+
+          <div class="state-view" data-view="empty-filtered">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Nenhuma partida encontrada</h2>
+            <p class="state-desc">Nenhuma partida com esses filtros.</p>
+            <button type="button" class="btn-secondary" data-clear-filters>Limpar filtros</button>
+          </div>
+
+          <div class="state-view" data-view="error">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--result-loss)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Erro ao carregar</h2>
+            <p class="state-desc">Não foi possível buscar suas partidas. Verifique sua conexão.</p>
+            <button type="button" class="btn-secondary" data-retry>Tentar novamente</button>
+          </div>
+        </main>
+
+        <nav class="tab-bar" aria-label="Navegação principal">
+          <button type="button" class="tab-item is-active">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+            </svg>
+            <span class="tab-label">Partidas</span>
+          </button>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="5" width="12" height="16" rx="2"/>
+              <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+            </svg>
+            <span class="tab-label">Decks</span>
+          </button>
+
+          <div class="tab-fab-slot">
+            <button type="button" class="tab-fab" aria-label="Registrar partida">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            <span class="tab-label">Estatísticas</span>
+          </button>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </nav>
+
+        <!-- MODAL BOTTOM SHEET: SELETOR DE DECK -->
+        <div class="modal-backdrop" data-deck-modal aria-modal="true" role="dialog" aria-label="Selecionar deck">
+          <div class="bottom-sheet" data-sheet>
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <h2 class="sheet-title">Selecionar deck</h2>
+              <button type="button" class="sheet-close" data-close-deck-modal aria-label="Fechar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="sheet-list">
+              <button type="button" class="deck-option is-selected" data-deck-id="all" data-deck-label="Todos">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="4" y="5" width="12" height="16" rx="2"/>
+                      <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+                    </svg>
+                  </div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Todos os decks</span>
+                    <span class="deck-option__meta">Mostrar todas as partidas</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <span class="sheet-section-label">Seus decks</span>
+
+              <button type="button" class="deck-option" data-deck-id="dragapult" data-deck-label="Dragapult Dusknoir">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">DR</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Dragapult Dusknoir</span>
+                    <span class="deck-option__meta">Dragapult ex</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <button type="button" class="deck-option" data-deck-id="bolt" data-deck-label="Raging Bolt Ogerpon">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">RB</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Raging Bolt Ogerpon</span>
+                    <span class="deck-option__meta">Raging Bolt ex</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <button type="button" class="deck-option" data-deck-id="zard" data-deck-label="Charizard Liga">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">CH</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Charizard Liga</span>
+                    <span class="deck-option__meta">Charizard Pidgeot</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+
+              <span class="sheet-section-label">Arquivados</span>
+
+              <button type="button" class="deck-option" data-deck-id="lugia" data-deck-label="Lugia VSTAR">
+                <div class="deck-option__left">
+                  <div class="deck-option__icon">LG</div>
+                  <div class="deck-option__text">
+                    <span class="deck-option__name">Lugia VSTAR</span>
+                    <span class="deck-option__meta">Lugia Archeops · Arquivado</span>
+                  </div>
+                </div>
+                <span class="deck-option__check">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function setDeckSelection(phone, deckId, deckLabel) {
+      const deckChip = phone.querySelector('[data-chip="deck"]');
+      const deckChipLabel = phone.querySelector('[data-deck-chip-label]');
+      deckChipLabel.textContent = `Deck: ${deckLabel}`;
+      deckChip.classList.toggle('is-active', deckId !== 'all');
+
+      phone.querySelectorAll('.deck-option').forEach((opt) => {
+        opt.classList.toggle('is-selected', opt.dataset.deckId === deckId);
+      });
+    }
+
+    function applyState(state) {
+      stateButtons.forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.state === state);
+      });
+
+      const isDeckModalState = state === 'deck-modal';
+      const contentView = isDeckModalState ? 'populated' : state;
+
+      mockups.forEach((phone) => {
+        const filterBar = phone.querySelector('[data-filter-bar]');
+        const countLabel = phone.querySelector('[data-count-label]');
+        const views = phone.querySelectorAll('[data-view]');
+        const chips = phone.querySelectorAll('.filter-chip');
+        const deckModal = phone.querySelector('[data-deck-modal]');
+
+        const hideFilters = contentView === 'empty-no-decks' || contentView === 'empty-with-decks';
+        filterBar.classList.toggle('is-hidden', hideFilters);
+
+        if (contentView === 'populated') countLabel.textContent = '18 partidas';
+        else if (contentView === 'empty-filtered') countLabel.textContent = '0 partidas';
+        else countLabel.textContent = '';
+
+        chips.forEach((c) => c.classList.remove('is-active'));
+        if (contentView === 'empty-filtered') {
+          phone.querySelector('[data-chip="ctx-reg"]').classList.add('is-active');
+          setDeckSelection(phone, 'bolt', 'Raging Bolt Ogerpon');
+        } else {
+          phone.querySelector('[data-chip="ctx-all"]').classList.add('is-active');
+          setDeckSelection(phone, 'all', 'Todos');
+        }
+
+        views.forEach((v) => {
+          const match = v.dataset.view === contentView;
+          v.classList.toggle('is-hidden', !match);
+          if (v.classList.contains('state-view') || v.classList.contains('skeleton-list')) {
+            v.classList.toggle('is-visible', match);
+          }
+        });
+
+        deckModal.classList.toggle('is-open', isDeckModalState);
+      });
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyState(btn.dataset.state));
+    });
+
+    // Interatividade dentro de cada aparelho
+    mockups.forEach((phone) => {
+      const ctxChips = phone.querySelectorAll('[data-chip^="ctx-"]');
+      const deckModal = phone.querySelector('[data-deck-modal]');
+      const openBtn = phone.querySelector('[data-open-deck-modal]');
+      const closeBtn = phone.querySelector('[data-close-deck-modal]');
+
+      ctxChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          ctxChips.forEach((c) => c.classList.remove('is-active'));
+          chip.classList.add('is-active');
+        });
+      });
+
+      openBtn?.addEventListener('click', () => {
+        deckModal.classList.add('is-open');
+      });
+
+      closeBtn?.addEventListener('click', () => {
+        deckModal.classList.remove('is-open');
+      });
+
+      // Fechar ao clicar fora do bottom sheet (no backdrop)
+      deckModal?.addEventListener('click', (e) => {
+        if (e.target === deckModal) {
+          deckModal.classList.remove('is-open');
+        }
+      });
+
+      // Selecionar deck no modal
+      phone.querySelectorAll('.deck-option').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          setDeckSelection(phone, opt.dataset.deckId, opt.dataset.deckLabel);
+          deckModal.classList.remove('is-open');
+        });
+      });
+
+      phone.querySelector('[data-clear-filters]')?.addEventListener('click', () => applyState('populated'));
+      phone.querySelector('[data-retry]')?.addEventListener('click', () => applyState('populated'));
+    });
+
+    applyState('populated');
+  </script>
+</body>
+</html>

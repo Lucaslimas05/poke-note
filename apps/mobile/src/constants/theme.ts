@@ -1,65 +1,90 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Paletas do guia de design (docs/ui): os dois temas têm os mesmos tokens, só mudam os valores.
+ * Única fonte das cores. Nos componentes, usar as classes (`bg-surface`, `text-text-primary`);
+ * o `useTheme()` é só para APIs que exigem a cor em JS (tab bar nativa, ícones, navegação).
  */
 
-import '@/global.css';
+/** Arena noturna, o tema padrão do app. */
+const dark = {
+  bg: '#0E1220',
+  surface: '#1A2036',
+  'surface-raised': '#242B45',
+  border: '#2E3654',
+  'text-primary': '#E8EAF2',
+  'text-secondary': '#9AA3BD',
+  /** Placeholders e ícones inativos. Contraste baixo: nunca em texto essencial. */
+  'text-muted': '#6B7493',
+  primary: '#FFCC00',
+  'primary-pressed': '#E6B800',
+  'on-primary': '#0E1220',
+  secondary: '#3B6EF5',
+  'on-secondary': '#FFFFFF',
+  /** Conquistas e sequências: só ícones, bordas e selos, nunca texto. */
+  highlight: '#FFCC00',
+  overlay: 'rgba(14, 18, 32, 0.7)',
 
-import { Platform } from 'react-native';
+  title: '#E8EAF2',
+  score: '#FFCC00',
+  'tab-active': '#FFCC00',
+  'danger-text': '#FF9EA2',
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
+  'result-win': '#2BC275',
+  'result-win-bg': '#123326',
+  'result-win-text': '#7EE2AE',
+  'result-loss': '#F0565C',
+  'result-loss-bg': '#3A1A22',
+  'result-loss-text': '#FF9EA2',
+  'result-draw': '#8A93AD',
+  'result-draw-bg': '#262D45',
+  'result-draw-text': '#C3C9DA',
+  'in-progress': '#3B6EF5',
+  'in-progress-bg': '#242B45',
+  'in-progress-text': '#E8EAF2',
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+  'skeleton-base': '#1A2036',
+  'skeleton-shine': '#242B45',
+};
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+export type ThemeColor = keyof typeof dark;
+export type ThemePalette = Record<ThemeColor, string>;
 
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
+/** Fichário de colecionador. */
+const light: ThemePalette = {
+  bg: '#F6F2E9',
+  surface: '#FFFFFF',
+  'surface-raised': '#FBF8F2',
+  border: '#E6DFCF',
+  'text-primary': '#1F1F24',
+  'text-secondary': '#5B5A63',
+  'text-muted': '#8A8790',
+  primary: '#D62839',
+  'primary-pressed': '#B51F2F',
+  'on-primary': '#FFFFFF',
+  secondary: '#1D3E6E',
+  'on-secondary': '#FFFFFF',
+  highlight: '#C9A227',
+  overlay: 'rgba(31, 31, 36, 0.5)',
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+  title: '#1D3E6E',
+  score: '#1D3E6E',
+  'tab-active': '#1D3E6E',
+  'danger-text': '#C42B3A',
+
+  'result-win': '#1F9D5C',
+  'result-win-bg': '#DDF3E6',
+  'result-win-text': '#0F5C36',
+  'result-loss': '#C42B3A',
+  'result-loss-bg': '#FBE1E3',
+  'result-loss-text': '#7A1522',
+  'result-draw': '#8A8790',
+  'result-draw-bg': '#ECEAE4',
+  'result-draw-text': '#45434A',
+  'in-progress': '#1D3E6E',
+  'in-progress-bg': '#ECEAE4',
+  'in-progress-text': '#1F1F24',
+
+  'skeleton-base': '#ECE7DC',
+  'skeleton-shine': '#F6F2E9',
+};
+
+export const Colors: Record<'light' | 'dark', ThemePalette> = { light, dark };

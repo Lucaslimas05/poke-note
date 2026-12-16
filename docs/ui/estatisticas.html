@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T10 · Estatísticas — Protótipo (Arena noturna & Fichário de colecionador)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+
+      --title-display: #E8EAF2;
+      --tab-active: #FFCC00;
+      --hero-rate: #FFCC00;
+
+      --result-win: #2BC275;
+      --result-win-bg: #123326;
+      --result-win-text: #7EE2AE;
+
+      --result-loss: #F0565C;
+      --result-loss-bg: #3A1A22;
+      --result-loss-text: #FF9EA2;
+
+      --result-draw: #8A93AD;
+      --result-draw-bg: #262D45;
+      --result-draw-text: #C3C9DA;
+
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+      --skeleton-base: #1A2036;
+      --skeleton-shine: #242B45;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+
+      --title-display: #1D3E6E;
+      --tab-active: #1D3E6E;
+      --hero-rate: #1D3E6E;
+
+      --result-win: #1F9D5C;
+      --result-win-bg: #DDF3E6;
+      --result-win-text: #0F5C36;
+
+      --result-loss: #C42B3A;
+      --result-loss-bg: #FBE1E3;
+      --result-loss-text: #7A1522;
+
+      --result-draw: #8A8790;
+      --result-draw-bg: #ECEAE4;
+      --result-draw-text: #45434A;
+
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+      --skeleton-base: #ECE7DC;
+      --skeleton-shine: #F6F2E9;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 920px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       VIEWS EMPILHADAS (T10 & Tela Seletor de Deck)
+       ========================================================= */
+    .screen-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .screen-header {
+      padding: var(--space-sm) var(--space-lg) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .screen-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 32px;
+      color: var(--title-display);
+      letter-spacing: 0.2px;
+    }
+
+    /* Chave Por partida | Por jogo */
+    .unit-segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .unit-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .unit-btn.is-active {
+      background: var(--secondary);
+      color: var(--on-secondary);
+    }
+
+    /* Chips de filtro */
+    .filters-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-chip {
+      height: 32px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .filter-chip.is-active {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-secondary);
+    }
+
+    .chip-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Área rolável */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xs) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 2px;
+    }
+
+    .section-sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       BLOCO 1: VISÃO GERAL (/stats/overview)
+       ========================================================= */
+    .overview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .overview-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .overview-rate-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .overview-rate {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 40px;
+      line-height: 44px;
+      color: var(--hero-rate);
+    }
+
+    .overview-rate-label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .overview-counts {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .overview-vde {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--text-primary);
+    }
+
+    .overview-n {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    /* Barra horizontal dividida (V / D / E) */
+    .stacked-bar {
+      height: 10px;
+      width: 100%;
+      border-radius: var(--radius-full);
+      background: var(--surface-raised);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+
+    .stacked-seg--win { background: var(--result-win); }
+    .stacked-seg--loss { background: var(--result-loss); }
+    .stacked-seg--draw { background: var(--result-draw); }
+
+    .bar-legend {
+      display: flex;
+      align-items: center;
+      gap: var(--space-lg);
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       BLOCO 2: QUEM COMEÇA (/stats/turn-order)
+       ========================================================= */
+    .turn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+
+    .turn-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .turn-card__label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .turn-card__rate {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 32px;
+      color: var(--text-primary);
+    }
+
+    .turn-card__games {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       BLOCO 3: TABELA MATCHUPS (/stats/matchups)
+       ========================================================= */
+    .matchups-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+
+    .matchup-row {
+      width: 100%;
+      padding: var(--space-md) var(--space-lg);
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+
+    .matchup-row + .matchup-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .matchup-row:hover {
+      background: var(--surface-raised);
+    }
+
+    .matchup-row__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .matchup-row__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .arch-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .matchup-row__names {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .matchup-arch-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .matchup-arch-name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+    }
+
+    .low-sample-badge {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 11px;
+      line-height: 14px;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .matchup-meta {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .matchup-chevron {
+      color: var(--text-secondary);
+      display: flex;
+      flex-shrink: 0;
+    }
+
+    /* Barra horizontal + porcentagem ao lado */
+    .matchup-bar-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .mu-track {
+      flex: 1;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--surface-raised);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .mu-fill--win {
+      height: 100%;
+      background: var(--result-win);
+    }
+
+    .mu-fill--loss {
+      height: 100%;
+      background: var(--result-loss);
+    }
+
+    .mu-fill--draw {
+      height: 100%;
+      background: var(--result-draw);
+    }
+
+    .mu-fill--muted {
+      height: 100%;
+      background: var(--text-muted);
+    }
+
+    .mu-pct {
+      width: 40px;
+      text-align: right;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 17px;
+      line-height: 20px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .mu-pct--low {
+      color: var(--text-secondary);
+    }
+
+    /* Card de erro inline por bloco */
+    .block-error-card {
+      background: var(--surface);
+      border: 1px solid var(--result-loss);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .block-error-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .block-error-title {
+      font-weight: 500;
+      color: var(--result-loss-text);
+    }
+
+    .retry-mini-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Skeleton & Vazio */
+    .sk-block {
+      border-radius: var(--radius-lg);
+      background: var(--skeleton-base);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sk-block::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+      transform: translateX(-100%);
+      animation: shimmer 1.4s infinite;
+    }
+
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    .state-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 48px var(--space-lg);
+      gap: var(--space-md);
+      min-height: 440px;
+    }
+
+    .state-icon-box {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .state-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .state-desc {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-secondary);
+      max-width: 260px;
+    }
+
+    .btn-primary {
+      height: 48px;
+      padding: 0 var(--space-xl);
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       TELA SELETOR DE DECK (página completa — somente decks ativos)
+       ========================================================= */
+    .top-bar {
+      height: 52px;
+      padding: 0 var(--space-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .icon-nav-btn {
+      width: 44px;
+      height: 44px;
+      margin-left: -10px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .top-bar__title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .deck-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .deck-option {
+      width: 100%;
+      min-height: 58px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .deck-option.is-selected {
+      background: var(--surface-raised);
+      border-color: var(--secondary);
+    }
+
+    .deck-option__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .deck-option__name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+    }
+
+    .deck-option__meta {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       TAB BAR INFERIOR (Aba "Estatísticas" ativa)
+       ========================================================= */
+    .tab-bar {
+      height: 76px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 14px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      height: 48px;
+    }
+
+    .tab-item.is-active {
+      color: var(--tab-active);
+    }
+
+    .tab-label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 11px;
+      line-height: 14px;
+    }
+
+    .tab-fab-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-fab {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transform: translateY(-10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-toolbar" role="group" aria-label="Estados da tela T10">
+    <span class="preview-toolbar__label">Estado T10:</span>
+    <button class="state-btn is-active" data-state="populated">Populado (Por partida)</button>
+    <button class="state-btn" data-state="by-game">Populado (Por jogo)</button>
+    <button class="state-btn" data-state="partial-error">Erro parcial (bloco isolado)</button>
+    <button class="state-btn" data-state="loading">Carregando (Skeleton)</button>
+    <button class="state-btn" data-state="empty">Vazio (sem dados)</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         TEMA ESCURO — ARENA NOTURNA (Padrão)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup>
+        <div class="status-bar">
+          <span>15:35</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/></svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="15" height="8" rx="2"/><rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/><path d="M18 4.5v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="screen-view" data-screen="t10"></div>
+        <div class="screen-view is-hidden" data-screen="deck-picker"></div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TEMA CLARO — FICHÁRIO DE COLECIONADOR
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup>
+        <div class="status-bar">
+          <span>15:35</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/></svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="15" height="8" rx="2"/><rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/><path d="M18 4.5v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="screen-view" data-screen="t10"></div>
+        <div class="screen-view is-hidden" data-screen="deck-picker"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ACTIVE_DECKS = [
+      { id: 'all', badge: 'ALL', name: 'Todos os decks', arch: 'Visão consolidada dos decks ativos' },
+      { id: 'dragapult', badge: 'DR', name: 'Dragapult Dusknoir', arch: 'Dragapult ex' },
+      { id: 'bolt', badge: 'RB', name: 'Raging Bolt Ogerpon', arch: 'Raging Bolt ex' },
+      { id: 'zard', badge: 'CH', name: 'Charizard Liga', arch: 'Charizard ex' }
+    ];
+
+    const STATS_DATA = {
+      MATCH: {
+        overview: { total: 42, unitLabel: 'partidas', wins: 25, losses: 14, ties: 3, winRate: 60 },
+        turnOrder: { firstRate: 65, firstGames: 52, secondRate: 52, secondGames: 46 },
+        matchups: [
+          { badge: 'DR', name: 'Dragapult ex', total: 11, wins: 7, losses: 3, ties: 1, winRate: 64 },
+          { badge: 'CH', name: 'Charizard ex', total: 9, wins: 5, losses: 4, ties: 0, winRate: 56 },
+          { badge: 'GD', name: 'Gardevoir ex', total: 8, wins: 4, losses: 3, ties: 1, winRate: 50 },
+          { badge: 'RB', name: 'Raging Bolt ex', total: 6, wins: 4, losses: 2, ties: 0, winRate: 67 },
+          { badge: 'OT', name: 'Outro', total: 5, wins: 3, losses: 2, ties: 0, winRate: 60 },
+          { badge: 'GH', name: 'Gholdengo ex', total: 3, wins: 2, losses: 1, ties: 0, winRate: 67 }
+        ]
+      },
+      GAME: {
+        overview: { total: 104, unitLabel: 'jogos', wins: 61, losses: 43, ties: 0, winRate: 59 },
+        turnOrder: { firstRate: 65, firstGames: 52, secondRate: 52, secondGames: 46 },
+        matchups: [
+          { badge: 'DR', name: 'Dragapult ex', total: 28, wins: 17, losses: 11, ties: 0, winRate: 61 },
+          { badge: 'CH', name: 'Charizard ex', total: 23, wins: 13, losses: 10, ties: 0, winRate: 57 },
+          { badge: 'GD', name: 'Gardevoir ex', total: 21, wins: 11, losses: 10, ties: 0, winRate: 52 },
+          { badge: 'RB', name: 'Raging Bolt ex', total: 14, wins: 9, losses: 5, ties: 0, winRate: 64 },
+          { badge: 'OT', name: 'Outro', total: 14, wins: 9, losses: 5, ties: 0, winRate: 64 },
+          { badge: 'GH', name: 'Gholdengo ex', total: 4, wins: 2, losses: 2, ties: 0, winRate: 50 }
+        ]
+      }
+    };
+
+    function createModel(preset) {
+      return {
+        view: 't10',
+        state: preset === 'by-game' ? 'populated' : preset,
+        unit: preset === 'by-game' ? 'GAME' : 'MATCH',
+        deckId: 'all',
+        includeArchived: false,
+        scope: 'ALL',
+        period: 'ALL'
+      };
+    }
+
+    function renderPhone(phone) {
+      const m = phone._model;
+      const t10El = phone.querySelector('[data-screen="t10"]');
+      const pickerEl = phone.querySelector('[data-screen="deck-picker"]');
+
+      t10El.classList.toggle('is-hidden', m.view !== 't10');
+      pickerEl.classList.toggle('is-hidden', m.view !== 'deck-picker');
+
+      if (m.view === 't10') renderT10(phone, t10El);
+      else renderDeckPicker(phone, pickerEl);
+    }
+
+    function renderT10(phone, container) {
+      const m = phone._model;
+      const selectedDeck = ACTIVE_DECKS.find((d) => d.id === m.deckId) || ACTIVE_DECKS[0];
+      const data = STATS_DATA[m.unit];
+      const ov = data.overview;
+      const to = data.turnOrder;
+
+      const winPct = ov.total ? (ov.wins / ov.total) * 100 : 0;
+      const lossPct = ov.total ? (ov.losses / ov.total) * 100 : 0;
+      const drawPct = ov.total ? (ov.ties / ov.total) * 100 : 0;
+
+      let mainBodyHtml = '';
+
+      if (m.state === 'loading') {
+        mainBodyHtml = `
+          <div class="sk-block" style="height: 152px;"></div>
+          <div class="turn-grid">
+            <div class="sk-block" style="height: 108px;"></div>
+            <div class="sk-block" style="height: 108px;"></div>
+          </div>
+          <div class="sk-block" style="height: 280px;"></div>
+        `;
+      } else if (m.state === 'empty') {
+        mainBodyHtml = `
+          <div class="state-view">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Sem estatísticas ainda</h2>
+            <p class="state-desc">Registre algumas partidas para ver suas estatísticas e taxas por matchup.</p>
+            <button type="button" class="btn-primary">Registrar partida</button>
+          </div>
+        `;
+      } else {
+        const turnBlockHtml = m.state === 'partial-error'
+          ? `
+            <div class="block-error-card" role="alert">
+              <div class="block-error-text">
+                <span class="block-error-title">Erro ao carregar "Quem começa"</span>
+                <span>Os outros blocos continuam disponíveis.</span>
+              </div>
+              <button type="button" class="retry-mini-btn" data-retry-turn>Tentar</button>
+            </div>
+          `
+          : `
+            <div class="turn-grid">
+              <div class="turn-card">
+                <span class="turn-card__label">Comecei</span>
+                <span class="turn-card__rate">${to.firstRate}%</span>
+                <span class="turn-card__games">${to.firstGames} jogos</span>
+              </div>
+              <div class="turn-card">
+                <span class="turn-card__label">Oponente começou</span>
+                <span class="turn-card__rate">${to.secondRate}%</span>
+                <span class="turn-card__games">${to.secondGames} jogos</span>
+              </div>
+            </div>
+          `;
+
+        const matchupsHtml = data.matchups.map((mu) => {
+          const lowSample = mu.total < 5;
+          const unitWord = m.unit === 'MATCH'
+            ? (mu.total === 1 ? 'partida' : 'partidas')
+            : (mu.total === 1 ? 'jogo' : 'jogos');
+          const muWinW = (mu.wins / mu.total) * 100;
+          const muLossW = (mu.losses / mu.total) * 100;
+          const muDrawW = (mu.ties / mu.total) * 100;
+
+          const barHtml = lowSample
+            ? `<div class="mu-fill--muted" style="width: ${mu.winRate}%;"></div>`
+            : `
+              <div class="mu-fill--win" style="width: ${muWinW}%;"></div>
+              <div class="mu-fill--loss" style="width: ${muLossW}%;"></div>
+              ${muDrawW > 0 ? `<div class="mu-fill--draw" style="width: ${muDrawW}%;"></div>` : ''}
+            `;
+
+          return `
+            <button type="button" class="matchup-row">
+              <div class="matchup-row__top">
+                <div class="matchup-row__left">
+                  <span class="arch-badge">${mu.badge}</span>
+                  <div class="matchup-row__names">
+                    <div class="matchup-arch-row">
+                      <span class="matchup-arch-name">${mu.name}</span>
+                      ${lowSample ? '<span class="low-sample-badge">poucos dados</span>' : ''}
+                    </div>
+                    <span class="matchup-meta">${mu.wins}-${mu.losses}-${mu.ties} · n=${mu.total} ${unitWord}</span>
+                  </div>
+                </div>
+                <span class="matchup-chevron">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="matchup-bar-row">
+                <div class="mu-track">${barHtml}</div>
+                <span class="mu-pct ${lowSample ? 'mu-pct--low' : ''}">${mu.winRate}%</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        mainBodyHtml = `
+          <!-- 1. VISÃO GERAL -->
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-label">Visão geral</h2>
+              <span class="section-sub">${m.unit === 'MATCH' ? 'Por partida' : 'Por jogo'}</span>
+            </div>
+            <div class="overview-card">
+              <div class="overview-top">
+                <div class="overview-rate-wrap">
+                  <span class="overview-rate">${ov.winRate}%</span>
+                  <span class="overview-rate-label">Taxa de vitória</span>
+                </div>
+                <div class="overview-counts">
+                  <span class="overview-vde">${ov.wins}-${ov.losses}-${ov.ties}</span>
+                  <span class="overview-n">n=${ov.total} ${ov.unitLabel}</span>
+                </div>
+              </div>
+
+              <div class="stacked-bar" aria-label="Proporção de resultados">
+                <div class="stacked-seg--win" style="width: ${winPct}%;"></div>
+                <div class="stacked-seg--loss" style="width: ${lossPct}%;"></div>
+                ${drawPct > 0 ? `<div class="stacked-seg--draw" style="width: ${drawPct}%;"></div>` : ''}
+              </div>
+
+              <div class="bar-legend">
+                <span class="legend-item"><span class="legend-dot" style="background: var(--result-win);"></span>V ${ov.wins}</span>
+                <span class="legend-item"><span class="legend-dot" style="background: var(--result-loss);"></span>D ${ov.losses}</span>
+                ${ov.ties > 0 ? `<span class="legend-item"><span class="legend-dot" style="background: var(--result-draw);"></span>E ${ov.ties}</span>` : ''}
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. QUEM COMEÇA -->
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-label">Quem começa</h2>
+              <span class="section-sub">Sempre por jogo</span>
+            </div>
+            ${turnBlockHtml}
+          </section>
+
+          <!-- 3. MATCHUPS -->
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-label">Matchups</h2>
+              <span class="section-sub">Ordenado por n</span>
+            </div>
+            <div class="matchups-card">
+              ${matchupsHtml}
+            </div>
+          </section>
+        `;
+      }
+
+      container.innerHTML = `
+        <header class="screen-header">
+          <div class="header-top">
+            <h1 class="screen-title">Estatísticas</h1>
+            <div class="unit-segmented" role="group" aria-label="Unidade de contagem">
+              <button type="button" class="unit-btn ${m.unit === 'MATCH' ? 'is-active' : ''}" data-set-unit="MATCH">Por partida</button>
+              <button type="button" class="unit-btn ${m.unit === 'GAME' ? 'is-active' : ''}" data-set-unit="GAME">Por jogo</button>
+            </div>
+          </div>
+
+          <div class="filters-stack">
+            <div class="filter-row">
+              <button type="button" class="filter-chip ${m.deckId !== 'all' ? 'is-active' : ''}" data-open-deck-picker>
+                <span>Deck: ${m.deckId === 'all' ? 'Todos' : selectedDeck.name}</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              ${m.deckId === 'all' ? `
+                <button type="button" class="filter-chip ${m.includeArchived ? 'is-active' : ''}" data-toggle-archived>
+                  Incluir arquivados
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="filter-row">
+              <button type="button" class="filter-chip ${m.scope === 'ALL' ? 'is-active' : ''}" data-scope="ALL">Tudo</button>
+              <button type="button" class="filter-chip ${m.scope === 'TRAINING' ? 'is-active' : ''}" data-scope="TRAINING">Treino</button>
+              <button type="button" class="filter-chip ${m.scope === 'OFFICIAL' ? 'is-active' : ''}" data-scope="OFFICIAL">Oficiais</button>
+              <span class="chip-divider"></span>
+              <button type="button" class="filter-chip ${m.period === '30D' ? 'is-active' : ''}" data-period="30D">30 dias</button>
+              <button type="button" class="filter-chip ${m.period === '90D' ? 'is-active' : ''}" data-period="90D">90 dias</button>
+              <button type="button" class="filter-chip ${m.period === 'ALL' ? 'is-active' : ''}" data-period="ALL">Todo período</button>
+            </div>
+          </div>
+        </header>
+
+        <main class="scroll-content">
+          ${mainBodyHtml}
+        </main>
+
+        <nav class="tab-bar" aria-label="Navegação principal">
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            <span class="tab-label">Partidas</span>
+          </button>
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v14"/></svg>
+            <span class="tab-label">Decks</span>
+          </button>
+          <div class="tab-fab-slot">
+            <button type="button" class="tab-fab" aria-label="Registrar partida">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <button type="button" class="tab-item is-active">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span class="tab-label">Estatísticas</span>
+          </button>
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </nav>
+      `;
+
+      // Bind eventos T10
+      container.querySelectorAll('[data-set-unit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          m.unit = btn.dataset.setUnit;
+          renderPhone(phone);
+        });
+      });
+
+      container.querySelector('[data-open-deck-picker]')?.addEventListener('click', () => {
+        m.view = 'deck-picker';
+        renderPhone(phone);
+      });
+
+      container.querySelector('[data-toggle-archived]')?.addEventListener('click', () => {
+        m.includeArchived = !m.includeArchived;
+        renderPhone(phone);
+      });
+
+      container.querySelectorAll('[data-scope]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          m.scope = btn.dataset.scope;
+          renderPhone(phone);
+        });
+      });
+
+      container.querySelectorAll('[data-period]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          m.period = btn.dataset.period;
+          renderPhone(phone);
+        });
+      });
+
+      container.querySelector('[data-retry-turn]')?.addEventListener('click', () => {
+        m.state = 'populated';
+        renderPhone(phone);
+      });
+    }
+
+    function renderDeckPicker(phone, container) {
+      const m = phone._model;
+
+      container.innerHTML = `
+        <header class="top-bar">
+          <button type="button" class="icon-nav-btn" data-back-t10 aria-label="Voltar para Estatísticas">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          </button>
+          <h1 class="top-bar__title">Filtrar por deck</h1>
+        </header>
+
+        <main class="scroll-content">
+          <p class="section-sub">Apenas decks ativos aparecem no filtro de Estatísticas (RN28).</p>
+          <div class="deck-picker-list">
+            ${ACTIVE_DECKS.map((d) => {
+              const selected = m.deckId === d.id;
+              return `
+                <button type="button" class="deck-option ${selected ? 'is-selected' : ''}" data-pick-deck="${d.id}">
+                  <div class="deck-option__left">
+                    <span class="arch-badge">${d.badge}</span>
+                    <div>
+                      <div class="deck-option__name">${d.name}</div>
+                      <div class="deck-option__meta">${d.arch}</div>
+                    </div>
+                  </div>
+                  ${selected ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </main>
+      `;
+
+      container.querySelector('[data-back-t10]').addEventListener('click', () => {
+        m.view = 't10';
+        renderPhone(phone);
+      });
+
+      container.querySelectorAll('[data-pick-deck]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          m.deckId = btn.dataset.pickDeck;
+          m.view = 't10';
+          renderPhone(phone);
+        });
+      });
+    }
+
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function applyState(state) {
+      stateButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.state === state));
+      mockups.forEach((phone) => {
+        phone._model = createModel(state);
+        renderPhone(phone);
+      });
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyState(btn.dataset.state));
+    });
+
+    applyState('populated');
+  </script>
+</body>
+</html>

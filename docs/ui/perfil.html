@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T11 · Perfil, T12 · Sobre & T13 · Excluir conta — Protótipo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+      --overlay: rgba(14, 18, 32, 0.70);
+
+      --title-display: #E8EAF2;
+      --tab-active: #FFCC00;
+
+      --result-loss: #F0565C;
+      --result-loss-bg: #3A1A22;
+      --result-loss-text: #FF9EA2;
+      --on-danger: #0E1220;
+
+      --danger-text: #FF9EA2;
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+      --overlay: rgba(31, 31, 36, 0.50);
+
+      --title-display: #1D3E6E;
+      --tab-active: #1D3E6E;
+
+      --result-loss: #C42B3A;
+      --result-loss-bg: #FBE1E3;
+      --result-loss-text: #7A1522;
+      --on-danger: #FFFFFF;
+
+      --danger-text: #C42B3A;
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    /* Moldura do aparelho (375 x 812) */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       TELAS EMPILHADAS (T11 vs T12)
+       ========================================================= */
+    .screen-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .screen-header {
+      padding: var(--space-sm) var(--space-lg) var(--space-md);
+      flex-shrink: 0;
+    }
+
+    .screen-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 32px;
+      color: var(--title-display);
+      letter-spacing: 0.2px;
+    }
+
+    .top-bar {
+      height: 52px;
+      padding: 0 var(--space-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .icon-nav-btn {
+      width: 44px;
+      height: 44px;
+      margin-left: -10px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-nav-btn:hover {
+      background: var(--surface);
+    }
+
+    .top-bar__title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xs) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* =========================================================
+       T11 · PERFIL
+       ========================================================= */
+    .profile-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .avatar-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-full);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 20px;
+      color: var(--title-display);
+      flex-shrink: 0;
+    }
+
+    .profile-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .profile-name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      line-height: 22px;
+      color: var(--text-primary);
+    }
+
+    .profile-email {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .section-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 2px;
+    }
+
+    .menu-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+
+    /* Seletor de tema (Aparência) */
+    .theme-row {
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .theme-row__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .row-icon {
+      color: var(--text-secondary);
+      display: flex;
+      flex-shrink: 0;
+    }
+
+    .theme-row__text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .row-title {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+    }
+
+    .row-sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.is-active {
+      background: var(--secondary);
+      color: var(--on-secondary);
+    }
+
+    /* Itens de lista */
+    .list-row {
+      width: 100%;
+      min-height: 54px;
+      padding: var(--space-md) var(--space-lg);
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+
+    .list-row + .list-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .list-row:hover {
+      background: var(--surface-raised);
+    }
+
+    .list-row__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .list-row--danger .row-title,
+    .list-row--danger .row-icon {
+      color: var(--danger-text);
+    }
+
+    .row-trailing {
+      color: var(--text-secondary);
+      display: flex;
+      flex-shrink: 0;
+    }
+
+    .app-version-footer {
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      margin-top: auto;
+      padding-top: var(--space-xs);
+    }
+
+    /* =========================================================
+       T12 · SOBRE
+       ========================================================= */
+    .about-hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl) var(--space-lg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: var(--space-md);
+    }
+
+    .app-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .app-icon__badge-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: var(--highlight);
+    }
+
+    .about-app-name {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 26px;
+      line-height: 30px;
+      color: var(--title-display);
+    }
+
+    .about-version {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .about-purpose {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+    }
+
+    .disclaimer-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .disclaimer-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .disclaimer-text {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       TAB BAR INFERIOR (Aba "Perfil" ativa)
+       ========================================================= */
+    .tab-bar {
+      height: 76px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 14px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      height: 48px;
+    }
+
+    .tab-item.is-active {
+      color: var(--tab-active);
+    }
+
+    .tab-label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 11px;
+      line-height: 14px;
+    }
+
+    .tab-fab-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-fab {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transform: translateY(-10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    /* =========================================================
+       MODAIS: T13 (EXCLUIR CONTA) & DIÁLOGO SAIR
+       ========================================================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+      z-index: 30;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl) var(--space-lg) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.4);
+    }
+
+    .modal-alert-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .alert-icon-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--result-loss-bg);
+      color: var(--result-loss-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .modal-title--danger {
+      color: var(--danger-text);
+    }
+
+    .modal-body {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 21px;
+      color: var(--text-secondary);
+    }
+
+    .modal-body strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .confirm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: var(--space-xs);
+    }
+
+    .confirm-label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-primary);
+    }
+
+    .confirm-input {
+      width: 100%;
+      height: 48px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .confirm-input::placeholder {
+      font-weight: 400;
+      letter-spacing: normal;
+      color: var(--text-muted);
+    }
+
+    .confirm-input:focus {
+      border: 2px solid var(--result-loss);
+      padding-left: 11px;
+    }
+
+    .modal-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .modal-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .btn-danger {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--result-loss);
+      color: var(--on-danger);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-danger:disabled {
+      background: var(--result-loss-bg);
+      color: var(--result-loss-text);
+      border: 1px solid var(--result-loss);
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-toolbar" role="group" aria-label="Telas T11, T12 e T13">
+    <span class="preview-toolbar__label">Visualizar:</span>
+    <button class="state-btn is-active" data-state="t11">T11 · Perfil</button>
+    <button class="state-btn" data-state="t12">T12 · Sobre</button>
+    <button class="state-btn" data-state="t13">T13 · Modal Excluir conta</button>
+    <button class="state-btn" data-state="logout">Diálogo: Sair</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         APARELHO 1 — INICIA NO TEMA ESCURO (Arena noturna)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption" data-caption>Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup data-default-theme="dark">
+        <div class="status-bar">
+          <span>15:06</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- T11 · PERFIL -->
+        <div class="screen-view" data-screen="t11">
+          <header class="screen-header">
+            <h1 class="screen-title">Perfil</h1>
+          </header>
+
+          <main class="scroll-content">
+            <section class="profile-card">
+              <div class="avatar-circle">LU</div>
+              <div class="profile-info">
+                <span class="profile-name">Lucas</span>
+                <span class="profile-email">lucas@liga.gg</span>
+              </div>
+            </section>
+
+            <section class="section">
+              <h2 class="section-label">Aparência</h2>
+              <div class="menu-card">
+                <div class="theme-row">
+                  <div class="theme-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    </span>
+                    <div class="theme-row__text">
+                      <span class="row-title">Tema</span>
+                      <span class="row-sub" data-theme-subtitle>Arena noturna</span>
+                    </div>
+                  </div>
+                  <div class="segmented" role="group" aria-label="Escolher tema">
+                    <button type="button" class="seg-btn is-active" data-set-theme="dark">Escuro</button>
+                    <button type="button" class="seg-btn" data-set-theme="light">Claro</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="section">
+              <h2 class="section-label">Informações</h2>
+              <div class="menu-card">
+                <button type="button" class="list-row" data-go-t12>
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    </span>
+                    <span class="row-title">Sobre</span>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </button>
+
+                <button type="button" class="list-row">
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </span>
+                    <span class="row-title">Política de privacidade</span>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <section class="section">
+              <h2 class="section-label">Conta</h2>
+              <div class="menu-card">
+                <button type="button" class="list-row" data-open-logout>
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    </span>
+                    <span class="row-title">Sair</span>
+                  </span>
+                </button>
+
+                <button type="button" class="list-row list-row--danger" data-open-t13>
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </span>
+                    <span class="row-title">Excluir conta</span>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <p class="app-version-footer">Versão 1.0.0</p>
+          </main>
+
+          <nav class="tab-bar" aria-label="Navegação principal">
+            <button type="button" class="tab-item">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              <span class="tab-label">Partidas</span>
+            </button>
+            <button type="button" class="tab-item">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v14"/></svg>
+              <span class="tab-label">Decks</span>
+            </button>
+            <div class="tab-fab-slot">
+              <button type="button" class="tab-fab" aria-label="Registrar partida">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <button type="button" class="tab-item">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span class="tab-label">Estatísticas</span>
+            </button>
+            <button type="button" class="tab-item is-active">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span class="tab-label">Perfil</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- T12 · SOBRE -->
+        <div class="screen-view is-hidden" data-screen="t12">
+          <header class="top-bar">
+            <button type="button" class="icon-nav-btn" data-back-t11 aria-label="Voltar para Perfil">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            </button>
+            <h1 class="top-bar__title">Sobre</h1>
+          </header>
+
+          <main class="scroll-content">
+            <section class="about-hero">
+              <div class="app-icon" aria-hidden="true">
+                <span class="app-icon__badge-dot"></span>
+                <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                  <rect x="6" y="7" width="14" height="19" rx="2.5" stroke="var(--text-secondary)" stroke-width="1.75" transform="rotate(-8 6 7)" />
+                  <rect x="12" y="6" width="14" height="19" rx="2.5" fill="var(--surface)" stroke="var(--secondary)" stroke-width="1.75" />
+                  <path d="M16 13h6M16 17h4" stroke="var(--text-primary)" stroke-width="1.75" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div>
+                <h2 class="about-app-name">DeckLog</h2>
+                <span class="about-version">Versão 1.0.0</span>
+              </div>
+              <p class="about-purpose">
+                Diário de partidas para jogadores competitivos registrarem jogos em segundos e acompanharem sua taxa de vitória por matchup.
+              </p>
+            </section>
+
+            <section class="disclaimer-card">
+              <span class="disclaimer-title">Aviso legal</span>
+              <p class="disclaimer-text">
+                App de fã não oficial. Não é afiliado, patrocinado nem aprovado por Nintendo, The Pokémon Company, Creatures ou GAME FREAK.
+              </p>
+            </section>
+
+            <section class="section">
+              <h3 class="section-label">Links</h3>
+              <div class="menu-card">
+                <button type="button" class="list-row">
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    </span>
+                    <div class="theme-row__text">
+                      <span class="row-title">Repositório do projeto</span>
+                      <span class="row-sub">github.com/lucas/decklog</span>
+                    </div>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </span>
+                </button>
+
+                <button type="button" class="list-row">
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    </span>
+                    <div class="theme-row__text">
+                      <span class="row-title">Contato</span>
+                      <span class="row-sub">contato@decklog.app</span>
+                    </div>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </span>
+                </button>
+              </div>
+            </section>
+          </main>
+        </div>
+
+        <!-- T13 · MODAL DE CONFIRMAÇÃO EXCLUIR CONTA -->
+        <div class="modal-backdrop" data-modal-t13 role="alertdialog" aria-modal="true" aria-label="Excluir conta">
+          <div class="modal-card">
+            <div class="modal-alert-header">
+              <div class="alert-icon-badge">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <h2 class="modal-title modal-title--danger">Excluir conta?</h2>
+            </div>
+
+            <p class="modal-body">
+              Essa ação é permanente e não pode ser desfeita. Sua conta, <strong>todos os seus decks, partidas e jogos</strong> serão apagados para sempre.
+            </p>
+
+            <div class="confirm-field">
+              <label class="confirm-label" for="dark-confirm-delete">Digite EXCLUIR para confirmar</label>
+              <input
+                id="dark-confirm-delete"
+                class="confirm-input"
+                type="text"
+                placeholder="EXCLUIR"
+                autocomplete="off"
+                data-confirm-input
+              />
+            </div>
+
+            <div class="modal-actions-stack">
+              <button type="button" class="btn-danger" disabled data-confirm-delete-btn>Excluir minha conta</button>
+              <button type="button" class="btn-secondary" data-close-t13>Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DIÁLOGO DE CONFIRMAÇÃO SAIR -->
+        <div class="modal-backdrop" data-modal-logout role="alertdialog" aria-modal="true" aria-label="Sair da conta">
+          <div class="modal-card">
+            <h2 class="modal-title">Sair da conta?</h2>
+            <p class="modal-body">Você precisará informar seu e-mail e senha para entrar novamente.</p>
+            <div class="modal-actions-row">
+              <button type="button" class="btn-secondary" data-close-logout>Cancelar</button>
+              <button type="button" class="btn-danger" data-close-logout>Sair</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         APARELHO 2 — INICIA NO TEMA CLARO (Fichário de colecionador)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption" data-caption>Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup data-default-theme="light">
+        <div class="status-bar">
+          <span>15:06</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- T11 · PERFIL -->
+        <div class="screen-view" data-screen="t11">
+          <header class="screen-header">
+            <h1 class="screen-title">Perfil</h1>
+          </header>
+
+          <main class="scroll-content">
+            <section class="profile-card">
+              <div class="avatar-circle">LU</div>
+              <div class="profile-info">
+                <span class="profile-name">Lucas</span>
+                <span class="profile-email">lucas@liga.gg</span>
+              </div>
+            </section>
+
+            <section class="section">
+              <h2 class="section-label">Aparência</h2>
+              <div class="menu-card">
+                <div class="theme-row">
+                  <div class="theme-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    </span>
+                    <div class="theme-row__text">
+                      <span class="row-title">Tema</span>
+                      <span class="row-sub" data-theme-subtitle>Fichário de colecionador</span>
+                    </div>
+                  </div>
+                  <div class="segmented" role="group" aria-label="Escolher tema">
+                    <button type="button" class="seg-btn" data-set-theme="dark">Escuro</button>
+                    <button type="button" class="seg-btn is-active" data-set-theme="light">Claro</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="section">
+              <h2 class="section-label">Informações</h2>
+              <div class="menu-card">
+                <button type="button" class="list-row" data-go-t12>
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    </span>
+                    <span class="row-title">Sobre</span>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </button>
+
+                <button type="button" class="list-row">
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </span>
+                    <span class="row-title">Política de privacidade</span>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <section class="section">
+              <h2 class="section-label">Conta</h2>
+              <div class="menu-card">
+                <button type="button" class="list-row" data-open-logout>
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    </span>
+                    <span class="row-title">Sair</span>
+                  </span>
+                </button>
+
+                <button type="button" class="list-row list-row--danger" data-open-t13>
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </span>
+                    <span class="row-title">Excluir conta</span>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <p class="app-version-footer">Versão 1.0.0</p>
+          </main>
+
+          <nav class="tab-bar" aria-label="Navegação principal">
+            <button type="button" class="tab-item">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              <span class="tab-label">Partidas</span>
+            </button>
+            <button type="button" class="tab-item">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v14"/></svg>
+              <span class="tab-label">Decks</span>
+            </button>
+            <div class="tab-fab-slot">
+              <button type="button" class="tab-fab" aria-label="Registrar partida">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <button type="button" class="tab-item">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span class="tab-label">Estatísticas</span>
+            </button>
+            <button type="button" class="tab-item is-active">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span class="tab-label">Perfil</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- T12 · SOBRE -->
+        <div class="screen-view is-hidden" data-screen="t12">
+          <header class="top-bar">
+            <button type="button" class="icon-nav-btn" data-back-t11 aria-label="Voltar para Perfil">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            </button>
+            <h1 class="top-bar__title">Sobre</h1>
+          </header>
+
+          <main class="scroll-content">
+            <section class="about-hero">
+              <div class="app-icon" aria-hidden="true">
+                <span class="app-icon__badge-dot"></span>
+                <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                  <rect x="6" y="7" width="14" height="19" rx="2.5" stroke="var(--text-secondary)" stroke-width="1.75" transform="rotate(-8 6 7)" />
+                  <rect x="12" y="6" width="14" height="19" rx="2.5" fill="var(--surface)" stroke="var(--secondary)" stroke-width="1.75" />
+                  <path d="M16 13h6M16 17h4" stroke="var(--text-primary)" stroke-width="1.75" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div>
+                <h2 class="about-app-name">DeckLog</h2>
+                <span class="about-version">Versão 1.0.0</span>
+              </div>
+              <p class="about-purpose">
+                Diário de partidas para jogadores competitivos registrarem jogos em segundos e acompanharem sua taxa de vitória por matchup.
+              </p>
+            </section>
+
+            <section class="disclaimer-card">
+              <span class="disclaimer-title">Aviso legal</span>
+              <p class="disclaimer-text">
+                App de fã não oficial. Não é afiliado, patrocinado nem aprovado por Nintendo, The Pokémon Company, Creatures ou GAME FREAK.
+              </p>
+            </section>
+
+            <section class="section">
+              <h3 class="section-label">Links</h3>
+              <div class="menu-card">
+                <button type="button" class="list-row">
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    </span>
+                    <div class="theme-row__text">
+                      <span class="row-title">Repositório do projeto</span>
+                      <span class="row-sub">github.com/lucas/decklog</span>
+                    </div>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </span>
+                </button>
+
+                <button type="button" class="list-row">
+                  <span class="list-row__left">
+                    <span class="row-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    </span>
+                    <div class="theme-row__text">
+                      <span class="row-title">Contato</span>
+                      <span class="row-sub">contato@decklog.app</span>
+                    </div>
+                  </span>
+                  <span class="row-trailing">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </span>
+                </button>
+              </div>
+            </section>
+          </main>
+        </div>
+
+        <!-- T13 · MODAL DE CONFIRMAÇÃO EXCLUIR CONTA -->
+        <div class="modal-backdrop" data-modal-t13 role="alertdialog" aria-modal="true" aria-label="Excluir conta">
+          <div class="modal-card">
+            <div class="modal-alert-header">
+              <div class="alert-icon-badge">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <h2 class="modal-title modal-title--danger">Excluir conta?</h2>
+            </div>
+
+            <p class="modal-body">
+              Essa ação é permanente e não pode ser desfeita. Sua conta, <strong>todos os seus decks, partidas e jogos</strong> serão apagados para sempre.
+            </p>
+
+            <div class="confirm-field">
+              <label class="confirm-label" for="light-confirm-delete">Digite EXCLUIR para confirmar</label>
+              <input
+                id="light-confirm-delete"
+                class="confirm-input"
+                type="text"
+                placeholder="EXCLUIR"
+                autocomplete="off"
+                data-confirm-input
+              />
+            </div>
+
+            <div class="modal-actions-stack">
+              <button type="button" class="btn-danger" disabled data-confirm-delete-btn>Excluir minha conta</button>
+              <button type="button" class="btn-secondary" data-close-t13>Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DIÁLOGO DE CONFIRMAÇÃO SAIR -->
+        <div class="modal-backdrop" data-modal-logout role="alertdialog" aria-modal="true" aria-label="Sair da conta">
+          <div class="modal-card">
+            <h2 class="modal-title">Sair da conta?</h2>
+            <p class="modal-body">Você precisará informar seu e-mail e senha para entrar novamente.</p>
+            <div class="modal-actions-row">
+              <button type="button" class="btn-secondary" data-close-logout>Cancelar</button>
+              <button type="button" class="btn-danger" data-close-logout>Sair</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function setPhoneTheme(phone, theme) {
+      const col = phone.closest('.phone-column');
+      const caption = col.querySelector('[data-caption]');
+      const subtitle = phone.querySelector('[data-theme-subtitle]');
+
+      phone.classList.toggle('theme-dark', theme === 'dark');
+      phone.classList.toggle('theme-light', theme === 'light');
+
+      phone.querySelectorAll('[data-set-theme]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.setTheme === theme);
+      });
+
+      if (theme === 'dark') {
+        subtitle.textContent = 'Arena noturna';
+        caption.textContent = 'Arena noturna · Escuro (padrão)';
+      } else {
+        subtitle.textContent = 'Fichário de colecionador';
+        caption.textContent = 'Fichário de colecionador · Claro';
+      }
+    }
+
+    function showScreen(phone, state) {
+      const t11 = phone.querySelector('[data-screen="t11"]');
+      const t12 = phone.querySelector('[data-screen="t12"]');
+      const modalT13 = phone.querySelector('[data-modal-t13]');
+      const modalLogout = phone.querySelector('[data-modal-logout]');
+      const confirmInput = phone.querySelector('[data-confirm-input]');
+      const confirmBtn = phone.querySelector('[data-confirm-delete-btn]');
+
+      const isT12 = state === 't12';
+      t11.classList.toggle('is-hidden', isT12);
+      t12.classList.toggle('is-hidden', !isT12);
+
+      modalT13.classList.toggle('is-open', state === 't13');
+      modalLogout.classList.toggle('is-open', state === 'logout');
+
+      if (state === 't13') {
+        confirmInput.value = '';
+        confirmBtn.disabled = true;
+      }
+    }
+
+    function applyGlobalState(state) {
+      stateButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.state === state));
+      mockups.forEach((phone) => showScreen(phone, state));
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyGlobalState(btn.dataset.state));
+    });
+
+    mockups.forEach((phone) => {
+      const modalT13 = phone.querySelector('[data-modal-t13]');
+      const modalLogout = phone.querySelector('[data-modal-logout]');
+      const confirmInput = phone.querySelector('[data-confirm-input]');
+      const confirmBtn = phone.querySelector('[data-confirm-delete-btn]');
+
+      // Troca de tema ao vivo dentro do app
+      phone.querySelectorAll('[data-set-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => setPhoneTheme(phone, btn.dataset.setTheme));
+      });
+
+      // Navegação entre T11 e T12
+      phone.querySelector('[data-go-t12]').addEventListener('click', () => showScreen(phone, 't12'));
+      phone.querySelector('[data-back-t11]').addEventListener('click', () => showScreen(phone, 't11'));
+
+      // Abrir/fechar modal T13 (Excluir conta)
+      phone.querySelector('[data-open-t13]').addEventListener('click', () => showScreen(phone, 't13'));
+      phone.querySelector('[data-close-t13]').addEventListener('click', () => modalT13.classList.remove('is-open'));
+      modalT13.addEventListener('click', (e) => {
+        if (e.target === modalT13) modalT13.classList.remove('is-open');
+      });
+
+      // Habilitar botão vermelho apenas ao digitar "EXCLUIR"
+      confirmInput.addEventListener('input', () => {
+        confirmBtn.disabled = confirmInput.value.trim() !== 'EXCLUIR';
+      });
+
+      // Abrir/fechar diálogo de Sair
+      phone.querySelector('[data-open-logout]').addEventListener('click', () => showScreen(phone, 'logout'));
+      phone.querySelectorAll('[data-close-logout]').forEach((btn) => {
+        btn.addEventListener('click', () => modalLogout.classList.remove('is-open'));
+      });
+      modalLogout.addEventListener('click', (e) => {
+        if (e.target === modalLogout) modalLogout.classList.remove('is-open');
+      });
+    });
+
+    applyGlobalState('t11');
+  </script>
+</body>
+</html>

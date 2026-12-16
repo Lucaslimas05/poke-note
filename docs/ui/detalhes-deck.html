@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T08 · Detalhe do deck — Protótipo (Arena noturna & Fichário de colecionador)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+      --overlay: rgba(14, 18, 32, 0.70);
+
+      --title-display: #E8EAF2;
+      --score-color: #FFCC00;
+      --winrate-strong: #7EE2AE;
+
+      --result-win: #2BC275;
+      --result-win-bg: #123326;
+      --result-win-text: #7EE2AE;
+
+      --result-loss: #F0565C;
+      --result-loss-bg: #3A1A22;
+      --result-loss-text: #FF9EA2;
+
+      --result-draw: #8A93AD;
+      --result-draw-bg: #262D45;
+      --result-draw-text: #C3C9DA;
+
+      --danger-text: #FF9EA2;
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+      --overlay: rgba(31, 31, 36, 0.50);
+
+      --title-display: #1D3E6E;
+      --score-color: #1D3E6E;
+      --winrate-strong: #0F5C36;
+
+      --result-win: #1F9D5C;
+      --result-win-bg: #DDF3E6;
+      --result-win-text: #0F5C36;
+
+      --result-loss: #C42B3A;
+      --result-loss-bg: #FBE1E3;
+      --result-loss-text: #7A1522;
+
+      --result-draw: #8A8790;
+      --result-draw-bg: #ECEAE4;
+      --result-draw-text: #45434A;
+
+      --danger-text: #C42B3A;
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 920px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    /* Moldura do aparelho (375 x 812) */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       TOP BAR ("←" + Título)
+       ========================================================= */
+    .top-bar {
+      height: 52px;
+      padding: 0 var(--space-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .icon-nav-btn {
+      width: 44px;
+      height: 44px;
+      margin-left: -10px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-nav-btn:hover {
+      background: var(--surface);
+    }
+
+    .top-bar__title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    /* =========================================================
+       CONTEÚDO ROLÁVEL
+       ========================================================= */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-sm) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Cabeçalho do Deck */
+    .deck-hero {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .deck-identity {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .archetype-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .deck-hero__text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .deck-hero__title-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .deck-hero__name {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 26px;
+      line-height: 30px;
+      color: var(--title-display);
+    }
+
+    .archived-pill {
+      height: 22px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .deck-hero__arch {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-secondary);
+    }
+
+    /* Faixa de números (3 métricas) */
+    .stats-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      overflow: hidden;
+    }
+
+    .stat-cell {
+      padding: var(--space-md) var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+    }
+
+    .stat-cell + .stat-cell {
+      border-left: 1px solid var(--border);
+    }
+
+    .stat-cell__value {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 32px;
+      color: var(--text-primary);
+    }
+
+    .stat-cell__value--accent {
+      color: var(--winrate-strong);
+    }
+
+    .stat-cell__label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+    }
+
+    /* Barra direta de 3 ações (Editar | Arquivar | Excluir) */
+    .deck-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .deck-action-tile {
+      height: 60px;
+      padding: var(--space-sm) var(--space-xs);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--card-shadow);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .deck-action-tile:hover {
+      background: var(--surface-raised);
+      border-color: var(--secondary);
+    }
+
+    .deck-action-tile__label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 16px;
+    }
+
+    .deck-action-tile--danger {
+      color: var(--danger-text);
+    }
+
+    .deck-action-tile--danger:hover {
+      background: var(--result-loss-bg);
+      border-color: var(--result-loss);
+    }
+
+    /* Atalho "Ver estatísticas deste deck" */
+    .shortcut-btn {
+      width: 100%;
+      height: 48px;
+      padding: 0 var(--space-lg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--card-shadow);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .shortcut-btn:hover {
+      background: var(--surface-raised);
+    }
+
+    .shortcut-btn__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+    }
+
+    .shortcut-btn__icon {
+      color: var(--secondary);
+      display: flex;
+    }
+
+    .shortcut-btn__chevron {
+      color: var(--text-secondary);
+      display: flex;
+    }
+
+    /* =========================================================
+       SEÇÕES (Lista & Últimas partidas)
+       ========================================================= */
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 2px;
+    }
+
+    .section-link-btn {
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .section-link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Bloco da Lista (monoespaçada, recolhida em 8 linhas) */
+    .decklist-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .decklist-pre-wrap {
+      padding: var(--space-lg);
+      position: relative;
+    }
+
+    .decklist-pre {
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 19px;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      margin: 0;
+    }
+
+    .decklist-pre.is-collapsed {
+      display: -webkit-box;
+      -webkit-line-clamp: 8;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .decklist-toggle {
+      width: 100%;
+      height: 42px;
+      border: none;
+      border-top: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--secondary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .decklist-empty {
+      padding: var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       ÚLTIMAS PARTIDAS (Formato T03)
+       ========================================================= */
+    .matches-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .match-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg) var(--space-lg) var(--space-lg) 20px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: background-color 0.15s ease;
+    }
+
+    .match-card:hover {
+      background: var(--surface-raised);
+    }
+
+    .match-card__stripe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+
+    .match-card--win .match-card__stripe { background: var(--result-win); }
+    .match-card--loss .match-card__stripe { background: var(--result-loss); }
+    .match-card--draw .match-card__stripe { background: var(--result-draw); }
+
+    .match-card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .match-overline {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .match-score-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .match-score {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 20px;
+      line-height: 22px;
+      color: var(--score-color);
+    }
+
+    .result-chip {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .result-chip--win { background: var(--result-win-bg); color: var(--result-win-text); }
+    .result-chip--loss { background: var(--result-loss-bg); color: var(--result-loss-text); }
+    .result-chip--draw { background: var(--result-draw-bg); color: var(--result-draw-text); }
+
+    .match-card__middle {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .opp-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .match-decks {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .opponent-name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+    }
+
+    .match-meta-sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       DIÁLOGO DE CONFIRMAÇÃO DE EXCLUSÃO (RN08)
+       ========================================================= */
+    .dialog-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+      z-index: 30;
+    }
+
+    .dialog-backdrop.is-open {
+      display: flex;
+    }
+
+    .dialog-card {
+      width: 100%;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl) var(--space-lg) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .dialog-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .dialog-body {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-secondary);
+    }
+
+    .dialog-body strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .dialog-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .btn-danger-filled {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--result-loss);
+      background: var(--result-loss-bg);
+      color: var(--result-loss-text);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 44px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-toolbar" role="group" aria-label="Estados da tela T08">
+    <span class="preview-toolbar__label">Estado T08:</span>
+    <button class="state-btn is-active" data-state="default">Padrão (lista 8 linhas)</button>
+    <button class="state-btn" data-state="expanded-list">Lista expandida</button>
+    <button class="state-btn" data-state="delete-dialog">Diálogo: Excluir (RN08)</button>
+    <button class="state-btn" data-state="archived-nolist">Arquivado · Sem lista</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         TEMA ESCURO — ARENA NOTURNA (Padrão)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup>
+        <div class="status-bar">
+          <span>21:54</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="top-bar">
+          <button type="button" class="icon-nav-btn" aria-label="Voltar para Decks">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5"/>
+              <path d="m12 19-7-7 7-7"/>
+            </svg>
+          </button>
+          <h1 class="top-bar__title">Detalhe do deck</h1>
+        </header>
+
+        <main class="scroll-content" data-screen-body></main>
+
+        <div class="dialog-backdrop" data-delete-dialog role="alertdialog" aria-modal="true" aria-label="Excluir deck">
+          <div class="dialog-card">
+            <h2 class="dialog-title">Excluir Dragapult Dusknoir?</h2>
+            <p class="dialog-body">
+              Este deck possui <strong>24 partidas registradas</strong>. Excluir o deck apagará todas essas partidas para sempre.
+              <br /><br />
+              Se quiser manter seu histórico e estatísticas, recomendamos apenas arquivar o deck.
+            </p>
+            <div class="dialog-actions-stack">
+              <button type="button" class="btn-primary" data-archive-instead>Arquivar em vez de excluir</button>
+              <button type="button" class="btn-danger-filled" data-confirm-delete>Excluir deck e 24 partidas</button>
+              <button type="button" class="btn-secondary" data-cancel-delete>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TEMA CLARO — FICHÁRIO DE COLECIONADOR
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup>
+        <div class="status-bar">
+          <span>21:54</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="top-bar">
+          <button type="button" class="icon-nav-btn" aria-label="Voltar para Decks">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5"/>
+              <path d="m12 19-7-7 7-7"/>
+            </svg>
+          </button>
+          <h1 class="top-bar__title">Detalhe do deck</h1>
+        </header>
+
+        <main class="scroll-content" data-screen-body></main>
+
+        <div class="dialog-backdrop" data-delete-dialog role="alertdialog" aria-modal="true" aria-label="Excluir deck">
+          <div class="dialog-card">
+            <h2 class="dialog-title">Excluir Dragapult Dusknoir?</h2>
+            <p class="dialog-body">
+              Este deck possui <strong>24 partidas registradas</strong>. Excluir o deck apagará todas essas partidas para sempre.
+              <br /><br />
+              Se quiser manter seu histórico e estatísticas, recomendamos apenas arquivar o deck.
+            </p>
+            <div class="dialog-actions-stack">
+              <button type="button" class="btn-primary" data-archive-instead>Arquivar em vez de excluir</button>
+              <button type="button" class="btn-danger-filled" data-confirm-delete>Excluir deck e 24 partidas</button>
+              <button type="button" class="btn-secondary" data-cancel-delete>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = {
+      win: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      loss: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      draw: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></svg>`
+    };
+
+    const SAMPLE_LIST = `Pokémon: 19
+4 Dreepy TWM 128
+4 Drakloak TWM 129
+3 Dragapult ex TWM 130
+2 Duskull PRE 35
+1 Dusclops PRE 36
+1 Dusknoir PRE 37
+2 Budew PRE 4
+1 Fezandipiti ex SFA 38
+1 Bloodmoon Ursaluna ex TWM 141
+
+Trainer: 34
+4 Iono PAF 80
+4 Arven OBF 186
+3 Crispin SCR 133
+2 Boss's Orders PAL 172
+4 Buddy-Buddy Poffin TEF 144
+4 Ultra Ball SVI 196
+3 Counter Catcher PAR 160
+2 Night Stretcher SFA 61
+1 Unfair Stamp TWM 165
+
+Energy: 7
+4 Basic Fire Energy
+3 Basic Psychic Energy`;
+
+    const RECENT_MATCHES = [
+      { result: 'win', label: 'V', score: '2–1', overline: 'League Cup · MD3', badge: 'CH', opp: 'Charizard ex', meta: 'Hoje · 13:45 · Oponente começou' },
+      { result: 'draw', label: 'E', score: '1–1', overline: 'Treino · MD3', badge: 'OT', opp: 'Ceruledge ex', meta: 'Ontem · 18:00 · Não sei' },
+      { result: 'win', label: 'V', score: '2–0', overline: 'Liga local · MD3', badge: 'GD', opp: 'Gardevoir ex', meta: '30 nov · 20:10 · Comecei' },
+      { result: 'loss', label: 'D', score: '0–1', overline: 'League Challenge · MD1', badge: 'RB', opp: 'Raging Bolt ex', meta: '28 nov · 16:25 · Oponente começou' },
+      { result: 'win', label: 'V', score: '2–1', overline: 'Regional · MD3', badge: 'GH', opp: 'Gholdengo ex', meta: '23 nov · 11:05 · Comecei' }
+    ];
+
+    function renderDeckDetail(phone, options) {
+      const { expandedList, archived, noList, deleteOpen } = options;
+      const body = phone.querySelector('[data-screen-body]');
+      const dialog = phone.querySelector('[data-delete-dialog]');
+
+      dialog.classList.toggle('is-open', deleteOpen);
+
+      const listBlockHtml = noList
+        ? `<div class="decklist-card">
+             <div class="decklist-empty">
+               <span>Nenhuma lista adicionada ainda.</span>
+               <button type="button" class="section-link-btn">Adicionar lista</button>
+             </div>
+           </div>`
+        : `<div class="decklist-card">
+             <div class="decklist-pre-wrap">
+               <pre class="decklist-pre ${expandedList ? '' : 'is-collapsed'}" data-list-pre>${SAMPLE_LIST}</pre>
+             </div>
+             <button type="button" class="decklist-toggle" data-toggle-list>
+               ${expandedList ? 'Recolher' : 'Expandir lista completa'}
+               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                 ${expandedList ? '<polyline points="18 15 12 9 6 15"/>' : '<polyline points="6 9 12 15 18 9"/>'}
+               </svg>
+             </button>
+           </div>`;
+
+      const matchesHtml = RECENT_MATCHES.map((m) => `
+        <button type="button" class="match-card match-card--${m.result}">
+          <span class="match-card__stripe"></span>
+          <div class="match-card__top">
+            <span class="match-overline">${m.overline}</span>
+            <div class="match-score-group">
+              <span class="match-score">${m.score}</span>
+              <span class="result-chip result-chip--${m.result}">${ICONS[m.result]}${m.label}</span>
+            </div>
+          </div>
+          <div class="match-card__middle">
+            <div class="opp-badge">${m.badge}</div>
+            <div class="match-decks">
+              <span class="opponent-name">${m.opp}</span>
+              <span class="match-meta-sub">${m.meta}</span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+
+      body.innerHTML = `
+        <section class="deck-hero">
+          <div class="deck-identity">
+            <div class="archetype-badge">DR</div>
+            <div class="deck-hero__text">
+              <div class="deck-hero__title-row">
+                <h2 class="deck-hero__name">Dragapult Dusknoir</h2>
+                ${archived ? '<span class="archived-pill">Arquivado</span>' : ''}
+              </div>
+              <span class="deck-hero__arch">Dragapult ex</span>
+            </div>
+          </div>
+
+          <div class="stats-strip">
+            <div class="stat-cell">
+              <span class="stat-cell__value">24</span>
+              <span class="stat-cell__label">Partidas</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__value">14-8-2</span>
+              <span class="stat-cell__label">V-D-E</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__value stat-cell__value--accent">58%</span>
+              <span class="stat-cell__label">Taxa de vitória</span>
+            </div>
+          </div>
+
+          <!-- 3 ações diretas na tela (sem menu suspenso) -->
+          <div class="deck-actions-grid" role="group" aria-label="Ações do deck">
+            <button type="button" class="deck-action-tile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span class="deck-action-tile__label">Editar</span>
+            </button>
+
+            <button type="button" class="deck-action-tile" data-toggle-archive>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+              <span class="deck-action-tile__label">${archived ? 'Desarquivar' : 'Arquivar'}</span>
+            </button>
+
+            <button type="button" class="deck-action-tile deck-action-tile--danger" data-open-delete>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <span class="deck-action-tile__label">Excluir</span>
+            </button>
+          </div>
+
+          <button type="button" class="shortcut-btn">
+            <span class="shortcut-btn__left">
+              <span class="shortcut-btn__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="20" x2="18" y2="10"/>
+                  <line x1="12" y1="20" x2="12" y2="4"/>
+                  <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+              </span>
+              Ver estatísticas deste deck
+            </span>
+            <span class="shortcut-btn__chevron">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </span>
+          </button>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h3 class="section-label">Lista</h3>
+            ${noList ? '' : `
+              <button type="button" class="section-link-btn" data-copy-list>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span data-copy-label>Copiar</span>
+              </button>
+            `}
+          </div>
+          ${listBlockHtml}
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h3 class="section-label">Últimas partidas</h3>
+            <button type="button" class="section-link-btn">Ver todas</button>
+          </div>
+          <div class="matches-stack">
+            ${matchesHtml}
+          </div>
+        </section>
+      `;
+
+      body.querySelector('[data-open-delete]')?.addEventListener('click', () => {
+        dialog.classList.add('is-open');
+      });
+
+      body.querySelector('[data-toggle-list]')?.addEventListener('click', () => {
+        const pre = body.querySelector('[data-list-pre]');
+        const isCollapsed = pre.classList.toggle('is-collapsed');
+        const btn = body.querySelector('[data-toggle-list]');
+        btn.innerHTML = `
+          ${isCollapsed ? 'Expandir lista completa' : 'Recolher'}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            ${isCollapsed ? '<polyline points="6 9 12 15 18 9"/>' : '<polyline points="18 15 12 9 6 15"/>'}
+          </svg>`;
+      });
+
+      body.querySelector('[data-copy-list]')?.addEventListener('click', () => {
+        const label = body.querySelector('[data-copy-label]');
+        if (navigator.clipboard) navigator.clipboard.writeText(SAMPLE_LIST).catch(() => {});
+        label.textContent = 'Copiada!';
+        setTimeout(() => { label.textContent = 'Copiar'; }, 1500);
+      });
+    }
+
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function applyState(state) {
+      stateButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.state === state));
+
+      const opts = {
+        expandedList: state === 'expanded-list',
+        archived: state === 'archived-nolist',
+        noList: state === 'archived-nolist',
+        deleteOpen: state === 'delete-dialog'
+      };
+
+      mockups.forEach((phone) => renderDeckDetail(phone, opts));
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyState(btn.dataset.state));
+    });
+
+    mockups.forEach((phone) => {
+      const dialog = phone.querySelector('[data-delete-dialog]');
+
+      phone.querySelector('[data-cancel-delete]').addEventListener('click', () => {
+        dialog.classList.remove('is-open');
+      });
+
+      phone.querySelector('[data-archive-instead]').addEventListener('click', () => {
+        dialog.classList.remove('is-open');
+      });
+
+      phone.querySelector('[data-confirm-delete]').addEventListener('click', () => {
+        dialog.classList.remove('is-open');
+      });
+
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.classList.remove('is-open');
+      });
+    });
+
+    applyState('default');
+  </script>
+</body>
+</html>

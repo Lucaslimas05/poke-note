@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T05 · Registrar partida & T06 · Seletor de arquétipo — Protótipo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+
+      --title-display: #E8EAF2;
+      --score-color: #FFCC00;
+
+      --result-win: #2BC275;
+      --result-win-bg: #123326;
+      --result-win-text: #7EE2AE;
+
+      --result-loss: #F0565C;
+      --result-loss-bg: #3A1A22;
+      --result-loss-text: #FF9EA2;
+
+      --result-draw: #8A93AD;
+      --result-draw-bg: #262D45;
+      --result-draw-text: #C3C9DA;
+
+      --inprogress-bg: #242B45;
+      --inprogress-text: #E8EAF2;
+
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+
+      --title-display: #1D3E6E;
+      --score-color: #1D3E6E;
+
+      --result-win: #1F9D5C;
+      --result-win-bg: #DDF3E6;
+      --result-win-text: #0F5C36;
+
+      --result-loss: #C42B3A;
+      --result-loss-bg: #FBE1E3;
+      --result-loss-text: #7A1522;
+
+      --result-draw: #8A8790;
+      --result-draw-bg: #ECEAE4;
+      --result-draw-text: #45434A;
+
+      --inprogress-bg: #ECEAE4;
+      --inprogress-text: #1F1F24;
+
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 1000px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    /* Moldura do aparelho (375 x 812) */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       TELAS EMPILHADAS (T05 & T06)
+       ========================================================= */
+    .screen-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .top-bar {
+      height: 52px;
+      padding: 0 var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .top-bar__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .icon-nav-btn {
+      width: 44px;
+      height: 44px;
+      margin-left: -10px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-nav-btn:hover {
+      background: var(--surface);
+    }
+
+    .top-bar__title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .save-status {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .save-status--saved {
+      color: var(--result-win-text);
+    }
+
+    .save-status--offline {
+      color: var(--result-loss-text);
+    }
+
+    /* Banner de rede ruim */
+    .network-banner {
+      background: var(--result-loss-bg);
+      border-bottom: 1px solid var(--result-loss);
+      color: var(--result-loss-text);
+      padding: var(--space-sm) var(--space-lg);
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-lg) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* =========================================================
+       CAMPOS DA T05
+       ========================================================= */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field__label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .field__error {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--result-loss-text);
+    }
+
+    .select-box {
+      width: 100%;
+      min-height: 50px;
+      padding: 6px var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .select-box__trigger {
+      flex: 1;
+      min-width: 0;
+      background: none;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      color: inherit;
+      padding: 2px 0;
+    }
+
+    .mini-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .mini-badge--empty {
+      border-style: dashed;
+      color: var(--text-secondary);
+    }
+
+    .select-box__text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .select-box__title {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .select-box__sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+    }
+
+    .select-box__placeholder {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-muted);
+    }
+
+    .clear-opp-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .clear-opp-btn:hover {
+      background: var(--surface);
+      color: var(--text-primary);
+    }
+
+    .input {
+      width: 100%;
+      height: 48px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .input:focus {
+      border: 2px solid var(--secondary);
+      padding-left: 11px;
+    }
+
+    /* Chips de contexto */
+    .chips-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .chips-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      height: 32px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .chip.is-active {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-secondary);
+    }
+
+    /* Segmentado MD1 | MD3 */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .segmented.is-error {
+      border-color: var(--result-loss);
+    }
+
+    .seg-btn {
+      height: 38px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.is-active {
+      background: var(--secondary);
+      color: var(--on-secondary);
+    }
+
+    /* =========================================================
+       PLACAR AO VIVO
+       ========================================================= */
+    .live-score-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md) var(--space-lg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .live-score-bar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .live-score-bar__right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .live-score-num {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 26px;
+      line-height: 28px;
+      color: var(--score-color);
+    }
+
+    .result-chip {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .result-chip--win { background: var(--result-win-bg); color: var(--result-win-text); }
+    .result-chip--loss { background: var(--result-loss-bg); color: var(--result-loss-text); }
+    .result-chip--draw { background: var(--result-draw-bg); color: var(--result-draw-text); }
+    .result-chip--inprogress { background: var(--inprogress-bg); color: var(--inprogress-text); border: 1px solid var(--border); }
+
+    /* =========================================================
+       CARTÃO DE JOGO (Apenas V e D >= 64dp; Quem começou: Eu / Oponente)
+       ========================================================= */
+    .games-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .game-card--locked {
+      opacity: 0.92;
+    }
+
+    .game-card__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .game-card__title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      line-height: 18px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lock-tag {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .game-del-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--result-loss-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .game-del-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Botões grandes V / D (2 colunas, 68px altura >= 64dp) */
+    .result-buttons-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+
+    .res-btn {
+      height: 68px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text-primary);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 24px;
+      line-height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .res-btn:disabled {
+      cursor: default;
+    }
+
+    .res-btn--win.is-selected {
+      background: var(--result-win-bg);
+      border: 2px solid var(--result-win);
+      color: var(--result-win-text);
+    }
+
+    .res-btn--loss.is-selected {
+      background: var(--result-loss-bg);
+      border: 2px solid var(--result-loss);
+      color: var(--result-loss-text);
+    }
+
+    /* Quem começou: apenas Eu ou Oponente (sem seleção inicial -> Não sei) */
+    .turn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .turn-group__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .turn-group__label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+    }
+
+    .turn-group__fallback {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+    }
+
+    .turn-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+
+    .turn-btn {
+      height: 40px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .turn-btn.is-active {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-secondary);
+    }
+
+    .turn-btn:disabled {
+      cursor: default;
+    }
+
+    /* Switch Tempo esgotado */
+    .switch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .switch-card__text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .switch-card__title {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+    }
+
+    .switch-card__sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+    }
+
+    .switch-toggle {
+      width: 48px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .switch-toggle.is-on {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      justify-content: flex-end;
+    }
+
+    .switch-toggle__knob {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+    }
+
+    /* Seção recolhida Mais detalhes */
+    .accordion {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .accordion__trigger {
+      width: 100%;
+      height: 48px;
+      padding: 0 var(--space-lg);
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .accordion__body {
+      padding: 0 var(--space-lg) var(--space-lg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+    }
+
+    .textarea {
+      width: 100%;
+      min-height: 88px;
+      padding: var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--text-primary);
+      resize: vertical;
+      outline: none;
+    }
+
+    .textarea:focus {
+      border: 2px solid var(--secondary);
+      padding: 11px;
+    }
+
+    /* Rodapé ao terminar a série */
+    .finished-footer {
+      padding: var(--space-md) var(--space-lg) var(--space-xl);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .saved-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      color: var(--result-win-text);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .btn-primary:active {
+      background: var(--primary-pressed);
+    }
+
+    /* =========================================================
+       T06 · SELETOR DE ARQUÉTIPO (PÁGINA COMPLETA)
+       ========================================================= */
+    .search-bar-box {
+      padding: var(--space-md) var(--space-lg) var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      pointer-events: none;
+    }
+
+    .search-input {
+      padding-left: 38px;
+      padding-right: 40px;
+    }
+
+    .search-input:focus {
+      padding-left: 37px;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .section-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 2px;
+    }
+
+    .arch-list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+
+    .arch-row {
+      width: 100%;
+      min-height: 58px;
+      padding: var(--space-sm) var(--space-lg);
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .arch-row + .arch-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .arch-row:hover {
+      background: var(--surface-raised);
+    }
+
+    .arch-row.is-selected {
+      background: var(--surface-raised);
+    }
+
+    .arch-row__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .arch-row__info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .arch-row__name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+    }
+
+    .arch-row__aliases {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .arch-row__check {
+      color: var(--secondary);
+      display: flex;
+      flex-shrink: 0;
+    }
+
+    .empty-search-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: var(--space-md);
+    }
+
+    .empty-search-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 20px;
+      color: var(--title-display);
+    }
+
+    .use-custom-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--secondary);
+      background: var(--surface-raised);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-toolbar" role="group" aria-label="Estados T05 e T06">
+    <span class="preview-toolbar__label">Estado T05 / T06:</span>
+    <button class="state-btn is-active" data-state="t05-start">T05 · Nova partida (início)</button>
+    <button class="state-btn" data-state="t05-progress">T05 · Em andamento (1–1)</button>
+    <button class="state-btn" data-state="t05-tie-time">T05 · Empate no tempo (E 1–1)</button>
+    <button class="state-btn" data-state="t05-finished">T05 · Finalizada (V 2–1 + Outro)</button>
+    <button class="state-btn" data-state="t05-error">T05 · Offline + Erro série</button>
+    <button class="state-btn" data-state="t06-list">T06 · Seletor arquétipo</button>
+    <button class="state-btn" data-state="t06-empty">T06 · Busca sem resultado</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         TEMA ESCURO — ARENA NOTURNA (Padrão)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup>
+        <div class="status-bar">
+          <span>15:27</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/></svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="15" height="8" rx="2"/><rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/><path d="M18 4.5v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="screen-view" data-screen="t05"></div>
+        <div class="screen-view is-hidden" data-screen="t06"></div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TEMA CLARO — FICHÁRIO DE COLECIONADOR
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup>
+        <div class="status-bar">
+          <span>15:27</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/></svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="2" width="15" height="8" rx="2"/><rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/><path d="M18 4.5v3" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="screen-view" data-screen="t05"></div>
+        <div class="screen-view is-hidden" data-screen="t06"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = {
+      back: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>`,
+      check: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      win: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      loss: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      draw: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></svg>`,
+      chevronRight: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+      chevronDown: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
+      x: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+      lock: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+      wifiOff: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/></svg>`
+    };
+
+    const ARCHETYPES = [
+      { id: 'charizard', badge: 'CH', name: 'Charizard ex', aliases: 'Pidgeot, Dusknoir', mostFaced: true },
+      { id: 'dragapult', badge: 'DR', name: 'Dragapult ex', aliases: 'Dusknoir, Pidgeot', mostFaced: true },
+      { id: 'gardevoir', badge: 'GD', name: 'Gardevoir ex', aliases: 'Drifloon, Munkidori', mostFaced: true },
+      { id: 'gholdengo', badge: 'GH', name: 'Gholdengo ex', aliases: 'Palkia, Togekiss', mostFaced: true },
+      { id: 'raging-bolt', badge: 'RB', name: 'Raging Bolt ex', aliases: 'Ogerpon, Sada', mostFaced: true },
+      { id: 'archaludon', badge: 'AR', name: 'Archaludon ex', aliases: 'Dialga, Regigigas', mostFaced: false },
+      { id: 'lugia', badge: 'LG', name: 'Lugia VSTAR', aliases: 'Archeops, Cinccino', mostFaced: false },
+      { id: 'terapagos', badge: 'TP', name: 'Terapagos ex', aliases: 'Klawf, Noctowl', mostFaced: false },
+      { id: 'outro', badge: 'OT', name: 'Outro', aliases: 'Informar nome livre', mostFaced: false }
+    ];
+
+    const CONTEXTS = ['Treino', 'Liga local', 'Challenge', 'League Cup', 'Regional', 'Outro'];
+
+    function computeSeries(model) {
+      const games = model.games;
+      const wins = games.filter((g) => g.result === 'WIN').length;
+      const losses = games.filter((g) => g.result === 'LOSS').length;
+      const score = `${wins}–${losses}`;
+
+      // MD1: jogo só tem V ou D; empate (E) só se o tempo acabar sem vencedor
+      if (model.bestOf === 1) {
+        if (model.endedOnTime && games.length === 0) {
+          return { score: '0–0', result: 'TIE', finished: true, canTime: true };
+        }
+        if (games.length === 0) {
+          return { score: '0–0', result: null, finished: false, canTime: true };
+        }
+        const g = games[0];
+        return {
+          score: g.result === 'WIN' ? '1–0' : '0–1',
+          result: g.result,
+          finished: true,
+          canTime: false
+        };
+      }
+
+      // MD3: empate (E) só se acabou o tempo sem vencedor (ex.: 1-1 ou 0-0)
+      const reachedTwo = wins === 2 || losses === 2;
+      const maxGames = games.length === 3;
+      const finished = reachedTwo || maxGames || model.endedOnTime;
+
+      let result = null;
+      if (finished) {
+        if (wins > losses) result = 'WIN';
+        else if (losses > wins) result = 'LOSS';
+        else result = 'TIE';
+      }
+
+      // Tempo esgotado disponível enquanto ninguém venceu a série ainda
+      const canTime = !reachedTwo && !maxGames;
+      return { score, result, finished, canTime };
+    }
+
+    function createInitialModel(preset) {
+      const base = {
+        screen: 't05',
+        deck: { badge: 'DR', name: 'Dragapult Dusknoir', arch: 'Dragapult ex' },
+        opponent: null,
+        customName: '',
+        context: 'League Cup',
+        bestOf: 3,
+        games: [],
+        endedOnTime: false,
+        detailsOpen: false,
+        notes: '',
+        offlineError: false,
+        bestOfError: '',
+        searchQuery: ''
+      };
+
+      if (preset === 't05-progress') {
+        base.opponent = ARCHETYPES[2]; // Gardevoir ex
+        base.games = [
+          { result: 'WIN', wentFirst: 'ME' },
+          { result: 'LOSS', wentFirst: 'OPPONENT' }
+        ];
+      } else if (preset === 't05-tie-time') {
+        base.opponent = ARCHETYPES[2]; // Gardevoir ex
+        base.games = [
+          { result: 'WIN', wentFirst: 'ME' },
+          { result: 'LOSS', wentFirst: 'OPPONENT' }
+        ];
+        base.endedOnTime = true;
+      } else if (preset === 't05-finished') {
+        base.opponent = ARCHETYPES[8]; // Outro
+        base.customName = 'Ceruledge ex';
+        base.games = [
+          { result: 'WIN', wentFirst: 'ME' },
+          { result: 'LOSS', wentFirst: 'UNKNOWN' },
+          { result: 'WIN', wentFirst: 'OPPONENT' }
+        ];
+        base.detailsOpen = true;
+        base.notes = 'Unfair Stamp decidiu o jogo 3 no turno 5.';
+      } else if (preset === 't05-error') {
+        base.opponent = ARCHETYPES[0];
+        base.games = [
+          { result: 'WIN', wentFirst: 'ME' },
+          { result: 'LOSS', wentFirst: 'OPPONENT' }
+        ];
+        base.offlineError = true;
+        base.bestOfError = 'Uma MD3 com 2 jogos não pode virar MD1.';
+      } else if (preset === 't06-list') {
+        base.screen = 't06';
+      } else if (preset === 't06-empty') {
+        base.screen = 't06';
+        base.searchQuery = 'Ceruledge';
+      }
+
+      return base;
+    }
+
+    function renderPhone(phone) {
+      const m = phone._model;
+      const t05El = phone.querySelector('[data-screen="t05"]');
+      const t06El = phone.querySelector('[data-screen="t06"]');
+
+      t05El.classList.toggle('is-hidden', m.screen !== 't05');
+      t06El.classList.toggle('is-hidden', m.screen !== 't06');
+
+      if (m.screen === 't05') renderT05(phone, t05El);
+      else renderT06(phone, t06El);
+    }
+
+    function renderT05(phone, container) {
+      const m = phone._model;
+      const series = computeSeries(m);
+
+      const oppHtml = m.opponent
+        ? `<button type="button" class="select-box__trigger" data-open-t06>
+             <span class="mini-badge">${m.opponent.badge}</span>
+             <span class="select-box__text">
+               <span class="select-box__title">${m.opponent.name}</span>
+               <span class="select-box__sub">Toque para trocar</span>
+             </span>
+           </button>
+           <button type="button" class="clear-opp-btn" data-clear-opp aria-label="Limpar oponente">${ICONS.x}</button>`
+        : `<button type="button" class="select-box__trigger" data-open-t06>
+             <span class="mini-badge mini-badge--empty">?</span>
+             <span class="select-box__text">
+               <span class="select-box__placeholder">Escolher arquétipo (opcional)</span>
+             </span>
+             <span style="color: var(--text-secondary); display:flex; margin-left:auto;">${ICONS.chevronRight}</span>
+           </button>`;
+
+      const customNameField = m.opponent?.id === 'outro'
+        ? `<div class="field">
+             <label class="field__label">Nome do deck do oponente</label>
+             <input class="input" type="text" maxlength="40" placeholder="Ex.: Ceruledge ex" value="${m.customName}" data-custom-name />
+           </div>`
+        : '';
+
+      const canAddNextGame = !series.finished && m.games.length < (m.bestOf === 1 ? 1 : 3);
+      const renderedGames = canAddNextGame
+        ? [...m.games, { result: null, wentFirst: 'UNKNOWN', isPending: true }]
+        : m.games;
+
+      const gamesHtml = renderedGames.map((g, idx) => {
+        const isLastSaved = !g.isPending && idx === m.games.length - 1;
+        const isLocked = !g.isPending && !isLastSaved;
+        const lockLabel = isLocked ? `<span class="lock-tag">${ICONS.lock} travado</span>` : '';
+        const deleteBtn = isLastSaved
+          ? `<button type="button" class="game-del-btn" ${m.endedOnTime ? 'disabled title="Desmarque tempo esgotado para excluir"' : ''} data-del-last-game aria-label="Excluir jogo ${idx + 1}">${ICONS.trash}</button>`
+          : '';
+
+        const turnFallback = g.wentFirst === 'UNKNOWN'
+          ? `<span class="turn-group__fallback">Sem seleção = Não sei</span>`
+          : '';
+
+        return `
+          <div class="game-card ${isLocked ? 'game-card--locked' : ''}" data-game-idx="${idx}">
+            <div class="game-card__header">
+              <span class="game-card__title">Jogo ${idx + 1} ${lockLabel}</span>
+              ${deleteBtn}
+            </div>
+
+            <!-- Apenas V e D -->
+            <div class="result-buttons-grid">
+              <button type="button" class="res-btn res-btn--win ${g.result === 'WIN' ? 'is-selected' : ''}" ${isLocked ? 'disabled' : ''} data-pick-res="WIN" data-idx="${idx}">
+                ${ICONS.win}<span>V</span>
+              </button>
+              <button type="button" class="res-btn res-btn--loss ${g.result === 'LOSS' ? 'is-selected' : ''}" ${isLocked ? 'disabled' : ''} data-pick-res="LOSS" data-idx="${idx}">
+                ${ICONS.loss}<span>D</span>
+              </button>
+            </div>
+
+            <!-- Apenas Eu ou Oponente, começa sem seleção -->
+            <div class="turn-group">
+              <div class="turn-group__top">
+                <span class="turn-group__label">Quem começou</span>
+                ${turnFallback}
+              </div>
+              <div class="turn-segmented">
+                <button type="button" class="turn-btn ${g.wentFirst === 'ME' ? 'is-active' : ''}" ${isLocked ? 'disabled' : ''} data-pick-turn="ME" data-idx="${idx}">Eu</button>
+                <button type="button" class="turn-btn ${g.wentFirst === 'OPPONENT' ? 'is-active' : ''}" ${isLocked ? 'disabled' : ''} data-pick-turn="OPPONENT" data-idx="${idx}">Oponente</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let liveChipHtml = `<span class="result-chip result-chip--inprogress">Em andamento</span>`;
+      if (series.result === 'WIN') liveChipHtml = `<span class="result-chip result-chip--win">${ICONS.win} V</span>`;
+      if (series.result === 'LOSS') liveChipHtml = `<span class="result-chip result-chip--loss">${ICONS.loss} D</span>`;
+      if (series.result === 'TIE') liveChipHtml = `<span class="result-chip result-chip--draw">${ICONS.draw} E</span>`;
+
+      const statusIndicator = m.offlineError
+        ? `<span class="save-status save-status--offline">${ICONS.wifiOff} Sem conexão</span>`
+        : (m.games.length > 0 || m.endedOnTime)
+          ? `<span class="save-status save-status--saved">${ICONS.check} Salvo</span>`
+          : `<span class="save-status">Pronto</span>`;
+
+      container.innerHTML = `
+        <header class="top-bar">
+          <div class="top-bar__left">
+            <button type="button" class="icon-nav-btn" aria-label="Voltar">${ICONS.back}</button>
+            <h1 class="top-bar__title">Nova partida</h1>
+          </div>
+          ${statusIndicator}
+        </header>
+
+        ${m.offlineError ? `
+          <div class="network-banner" role="alert">
+            ${ICONS.wifiOff}
+            <span>Sem conexão. Vamos tentar de novo automaticamente.</span>
+          </div>
+        ` : ''}
+
+        <main class="scroll-content">
+          <div class="field">
+            <span class="field__label">Meu deck</span>
+            <div class="select-box">
+              <button type="button" class="select-box__trigger">
+                <span class="mini-badge">${m.deck.badge}</span>
+                <span class="select-box__text">
+                  <span class="select-box__title">${m.deck.name}</span>
+                  <span class="select-box__sub">${m.deck.arch}</span>
+                </span>
+                <span style="color: var(--text-secondary); display:flex; margin-left:auto;">${ICONS.chevronRight}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field__label">Oponente (opcional)</span>
+            <div class="select-box">${oppHtml}</div>
+          </div>
+
+          ${customNameField}
+
+          <div class="field">
+            <span class="field__label">Contexto</span>
+            <div class="chips-row">
+              ${CONTEXTS.map((c) => `
+                <button type="button" class="chip ${m.context === c ? 'is-active' : ''}" data-pick-ctx="${c}">${c}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field__label">Formato</span>
+            <div class="segmented ${m.bestOfError ? 'is-error' : ''}">
+              <button type="button" class="seg-btn ${m.bestOf === 1 ? 'is-active' : ''}" data-pick-bo="1">MD1</button>
+              <button type="button" class="seg-btn ${m.bestOf === 3 ? 'is-active' : ''}" data-pick-bo="3">MD3</button>
+            </div>
+            ${m.bestOfError ? `<span class="field__error">${m.bestOfError}</span>` : ''}
+          </div>
+
+          <div class="live-score-bar">
+            <span class="live-score-bar__label">${series.finished ? 'Resultado final' : 'Placar ao vivo'}</span>
+            <div class="live-score-bar__right">
+              <span class="live-score-num">${series.score}</span>
+              ${liveChipHtml}
+            </div>
+          </div>
+
+          <div class="games-stack">
+            ${gamesHtml}
+          </div>
+
+          ${(series.canTime || m.endedOnTime) ? `
+            <div class="switch-card">
+              <div class="switch-card__text">
+                <span class="switch-card__title">Tempo esgotado</span>
+                <span class="switch-card__sub">Sem vencedor na última partida resulta em E</span>
+              </div>
+              <button type="button" class="switch-toggle ${m.endedOnTime ? 'is-on' : ''}" data-toggle-time role="switch" aria-checked="${m.endedOnTime}">
+                <span class="switch-toggle__knob"></span>
+              </button>
+            </div>
+          ` : ''}
+
+          <div class="accordion">
+            <button type="button" class="accordion__trigger" data-toggle-details>
+              <span>Mais detalhes (data e notas)</span>
+              <span style="color: var(--text-secondary); display:flex; transform: rotate(${m.detailsOpen ? '180deg' : '0deg'});">${ICONS.chevronDown}</span>
+            </button>
+            ${m.detailsOpen ? `
+              <div class="accordion__body">
+                <div class="field">
+                  <span class="field__label">Data e hora</span>
+                  <input class="input" type="text" value="Hoje · 15:27" />
+                </div>
+                <div class="field">
+                  <span class="field__label">Notas</span>
+                  <textarea class="textarea" placeholder="Anotações da rodada..." data-notes-input>${m.notes}</textarea>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </main>
+
+        ${series.finished ? `
+          <footer class="finished-footer">
+            <div class="saved-banner">${ICONS.check} Partida salva</div>
+            <button type="button" class="btn-primary" data-next-round>Próxima rodada</button>
+          </footer>
+        ` : ''}
+      `;
+
+      // Bind eventos T05
+      container.querySelector('[data-open-t06]')?.addEventListener('click', () => {
+        m.screen = 't06';
+        m.searchQuery = '';
+        renderPhone(phone);
+      });
+
+      container.querySelector('[data-clear-opp]')?.addEventListener('click', () => {
+        m.opponent = null;
+        m.customName = '';
+        renderPhone(phone);
+      });
+
+      container.querySelector('[data-custom-name]')?.addEventListener('input', (e) => {
+        m.customName = e.target.value;
+      });
+
+      container.querySelectorAll('[data-pick-ctx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          m.context = btn.dataset.pickCtx;
+          renderPhone(phone);
+        });
+      });
+
+      container.querySelectorAll('[data-pick-bo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bo = Number(btn.dataset.pickBo);
+          if (bo === 1 && m.games.length > 1) {
+            m.bestOfError = 'Uma MD3 com 2 jogos não pode virar MD1.';
+          } else {
+            m.bestOf = bo;
+            m.bestOfError = '';
+            m.endedOnTime = false;
+          }
+          renderPhone(phone);
+        });
+      });
+
+      container.querySelectorAll('[data-pick-res]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const res = btn.dataset.pickRes;
+          if (!m.games[idx]) {
+            m.games.push({ result: res, wentFirst: 'UNKNOWN' });
+          } else {
+            m.games[idx].result = res;
+          }
+          m.bestOfError = '';
+          renderPhone(phone);
+        });
+      });
+
+      container.querySelectorAll('[data-pick-turn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const turn = btn.dataset.pickTurn;
+          if (m.games[idx]) {
+            m.games[idx].wentFirst = m.games[idx].wentFirst === turn ? 'UNKNOWN' : turn;
+            renderPhone(phone);
+          }
+        });
+      });
+
+      container.querySelector('[data-del-last-game]')?.addEventListener('click', () => {
+        if (!m.endedOnTime && m.games.length > 0) {
+          m.games.pop();
+          m.bestOfError = '';
+          renderPhone(phone);
+        }
+      });
+
+      container.querySelector('[data-toggle-time]')?.addEventListener('click', () => {
+        m.endedOnTime = !m.endedOnTime;
+        renderPhone(phone);
+      });
+
+      container.querySelector('[data-toggle-details]')?.addEventListener('click', () => {
+        m.detailsOpen = !m.detailsOpen;
+        renderPhone(phone);
+      });
+
+      container.querySelector('[data-notes-input]')?.addEventListener('input', (e) => {
+        m.notes = e.target.value;
+      });
+
+      container.querySelector('[data-next-round]')?.addEventListener('click', () => {
+        m.opponent = null;
+        m.customName = '';
+        m.games = [];
+        m.endedOnTime = false;
+        m.notes = '';
+        m.bestOfError = '';
+        renderPhone(phone);
+      });
+    }
+
+    function renderT06(phone, container) {
+      const m = phone._model;
+      const q = m.searchQuery.trim().toLowerCase();
+
+      const matchesQuery = (a) => !q || a.name.toLowerCase().includes(q) || a.aliases.toLowerCase().includes(q);
+      const mostFaced = ARCHETYPES.filter((a) => a.mostFaced && matchesQuery(a));
+      const allRegular = ARCHETYPES.filter((a) => a.id !== 'outro' && matchesQuery(a));
+      const outro = ARCHETYPES.find((a) => a.id === 'outro');
+      const hasAnyResult = allRegular.length > 0 || (q === '' || 'outro'.includes(q));
+
+      const renderRow = (a) => {
+        const selected = m.opponent?.id === a.id;
+        return `
+          <button type="button" class="arch-row ${selected ? 'is-selected' : ''}" data-select-arch="${a.id}">
+            <div class="arch-row__left">
+              <span class="mini-badge">${a.badge}</span>
+              <div class="arch-row__info">
+                <span class="arch-row__name">${a.name}</span>
+                <span class="arch-row__aliases">${a.aliases}</span>
+              </div>
+            </div>
+            ${selected ? `<span class="arch-row__check">${ICONS.check}</span>` : ''}
+          </button>
+        `;
+      };
+
+      const bodyHtml = hasAnyResult
+        ? `
+          ${(!q && mostFaced.length > 0) ? `
+            <section class="section-block">
+              <h2 class="section-label">Mais enfrentados</h2>
+              <div class="arch-list-card">
+                ${mostFaced.map(renderRow).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          ${allRegular.length > 0 ? `
+            <section class="section-block">
+              <h2 class="section-label">Todos</h2>
+              <div class="arch-list-card">
+                ${allRegular.map(renderRow).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <section class="section-block">
+            <div class="arch-list-card">
+              ${renderRow(outro)}
+            </div>
+          </section>
+        `
+        : `
+          <div class="empty-search-box">
+            <h2 class="empty-search-title">Nenhum arquétipo encontrado</h2>
+            <button type="button" class="use-custom-btn" data-use-custom>
+              Usar "Outro" com o nome "<strong>${m.searchQuery.trim()}</strong>"
+            </button>
+          </div>
+        `;
+
+      container.innerHTML = `
+        <header class="top-bar">
+          <div class="top-bar__left">
+            <button type="button" class="icon-nav-btn" data-back-t05 aria-label="Voltar para partida">${ICONS.back}</button>
+            <h1 class="top-bar__title">Escolher arquétipo</h1>
+          </div>
+        </header>
+
+        <div class="search-bar-box">
+          <div class="search-wrap">
+            <span class="search-icon">${ICONS.search}</span>
+            <input type="text" class="input search-input" placeholder="Buscar por nome ou apelido..." value="${m.searchQuery}" data-arch-search />
+            ${m.searchQuery ? `<button type="button" class="search-clear" data-clear-search aria-label="Limpar busca">${ICONS.x}</button>` : ''}
+          </div>
+        </div>
+
+        <main class="scroll-content">
+          ${bodyHtml}
+        </main>
+      `;
+
+      container.querySelector('[data-back-t05]').addEventListener('click', () => {
+        m.screen = 't05';
+        renderPhone(phone);
+      });
+
+      const searchInput = container.querySelector('[data-arch-search]');
+      searchInput.addEventListener('input', (e) => {
+        m.searchQuery = e.target.value;
+        const pos = e.target.selectionStart;
+        renderPhone(phone);
+        const newInput = phone.querySelector('[data-arch-search]');
+        newInput?.focus();
+        if (newInput && pos != null) newInput.setSelectionRange(pos, pos);
+      });
+
+      container.querySelector('[data-clear-search]')?.addEventListener('click', () => {
+        m.searchQuery = '';
+        renderPhone(phone);
+      });
+
+      container.querySelectorAll('[data-select-arch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          m.opponent = ARCHETYPES.find((a) => a.id === btn.dataset.selectArch);
+          if (m.opponent.id !== 'outro') m.customName = '';
+          m.screen = 't05';
+          renderPhone(phone);
+        });
+      });
+
+      container.querySelector('[data-use-custom]')?.addEventListener('click', () => {
+        m.opponent = outro;
+        m.customName = m.searchQuery.trim().slice(0, 40);
+        m.screen = 't05';
+        renderPhone(phone);
+      });
+    }
+
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function applyState(state) {
+      stateButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.state === state));
+      mockups.forEach((phone) => {
+        phone._model = createInitialModel(state);
+        renderPhone(phone);
+      });
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyState(btn.dataset.state));
+    });
+
+    applyState('t05-start');
+  </script>
+</body>
+</html>

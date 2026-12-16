@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T04 · Detalhe da partida — Protótipo (Arena noturna & Fichário de colecionador)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+      --overlay: rgba(14, 18, 32, 0.70);
+
+      --title-display: #E8EAF2;
+      --score-color: #FFCC00;
+
+      --result-win: #2BC275;
+      --result-win-bg: #123326;
+      --result-win-text: #7EE2AE;
+
+      --result-loss: #F0565C;
+      --result-loss-bg: #3A1A22;
+      --result-loss-text: #FF9EA2;
+
+      --result-draw: #8A93AD;
+      --result-draw-bg: #262D45;
+      --result-draw-text: #C3C9DA;
+
+      --inprogress-stripe: #3B6EF5;
+      --inprogress-bg: #242B45;
+      --inprogress-text: #E8EAF2;
+
+      --danger-text: #FF9EA2;
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+      --overlay: rgba(31, 31, 36, 0.50);
+
+      --title-display: #1D3E6E;
+      --score-color: #1D3E6E;
+
+      --result-win: #1F9D5C;
+      --result-win-bg: #DDF3E6;
+      --result-win-text: #0F5C36;
+
+      --result-loss: #C42B3A;
+      --result-loss-bg: #FBE1E3;
+      --result-loss-text: #7A1522;
+
+      --result-draw: #8A8790;
+      --result-draw-bg: #ECEAE4;
+      --result-draw-text: #45434A;
+
+      --inprogress-stripe: #1D3E6E;
+      --inprogress-bg: #ECEAE4;
+      --inprogress-text: #1F1F24;
+
+      --danger-text: #C42B3A;
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* Barra externa de estados */
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 880px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    /* Moldura do aparelho (375 x 812) */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       TOP BAR DA TELA (Voltar + Título)
+       ========================================================= */
+    .top-bar {
+      height: 52px;
+      padding: 0 var(--space-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .icon-nav-btn {
+      width: 44px;
+      height: 44px;
+      margin-left: -10px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-nav-btn:hover {
+      background: var(--surface);
+    }
+
+    .top-bar__title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    /* =========================================================
+       ÁREA PRINCIPAL ROLÁVEL
+       ========================================================= */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-sm) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Cartão de Resumo */
+    .summary-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg) var(--space-lg) var(--space-lg) 20px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      overflow: hidden;
+    }
+
+    .summary-card__stripe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+
+    .stripe--win { background: var(--result-win); }
+    .stripe--loss { background: var(--result-loss); }
+    .stripe--draw { background: var(--result-draw); }
+    .stripe--inprogress { background: var(--inprogress-stripe); }
+
+    .summary-meta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .summary-overline {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .summary-date {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    /* Confronto: somente nome do arquétipo de cada lado */
+    .matchup-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .deck-side {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .deck-side--right {
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .archetype-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+    }
+
+    .archetype-badge--unknown {
+      color: var(--text-secondary);
+      border-style: dashed;
+    }
+
+    .deck-side__role {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      line-height: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .deck-side__name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .deck-side__name--empty {
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .vs-pill {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: var(--radius-full);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Placar Display + Chip Resultado + Selo Tempo esgotado */
+    .score-hero {
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .score-hero__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .display-score {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 40px;
+      line-height: 44px;
+      color: var(--score-color);
+    }
+
+    .result-chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      line-height: 18px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .result-chip--sm {
+      height: 24px;
+      padding: 0 8px;
+      font-size: 13px;
+      line-height: 16px;
+    }
+
+    .result-chip--win {
+      background: var(--result-win-bg);
+      color: var(--result-win-text);
+    }
+
+    .result-chip--loss {
+      background: var(--result-loss-bg);
+      color: var(--result-loss-text);
+    }
+
+    .result-chip--draw {
+      background: var(--result-draw-bg);
+      color: var(--result-draw-text);
+    }
+
+    .result-chip--inprogress {
+      background: var(--inprogress-bg);
+      color: var(--inprogress-text);
+      border: 1px solid var(--border);
+    }
+
+    .time-badge {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-full);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-primary);
+    }
+
+    .time-badge svg {
+      color: var(--highlight);
+    }
+
+    /* =========================================================
+       SEÇÃO DE JOGOS
+       ========================================================= */
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 2px;
+    }
+
+    .section-hint {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+    }
+
+    .games-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+    }
+
+    .game-row {
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 58px;
+    }
+
+    .game-row + .game-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .game-row__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .game-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .game-title {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .game-turn {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .game-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-shrink: 0;
+    }
+
+    .game-action-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .game-action-btn:hover:not(:disabled) {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+
+    .game-action-btn--danger {
+      color: var(--danger-text);
+    }
+
+    .game-action-btn--danger:hover:not(:disabled) {
+      border-color: var(--result-loss);
+      color: var(--danger-text);
+    }
+
+    .game-action-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .time-lock-note {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+      padding: 0 2px;
+    }
+
+    /* Bloco de notas */
+    .notes-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-shadow);
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+    }
+
+    /* =========================================================
+       RODAPÉ DE AÇÕES
+       ========================================================= */
+    .screen-footer {
+      padding: var(--space-md) var(--space-lg) var(--space-xl);
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+    }
+
+    .btn-primary:active {
+      background: var(--primary-pressed);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+    }
+
+    .btn-danger-text {
+      width: 100%;
+      height: 44px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: transparent;
+      color: var(--danger-text);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+    }
+
+    .btn-danger-text:hover {
+      background: var(--result-loss-bg);
+    }
+
+    /* =========================================================
+       DIÁLOGO DE CONFIRMAÇÃO DE EXCLUSÃO
+       ========================================================= */
+    .dialog-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+      z-index: 30;
+    }
+
+    .dialog-backdrop.is-open {
+      display: flex;
+    }
+
+    .dialog-card {
+      width: 100%;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl) var(--space-lg) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .dialog-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .dialog-body {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-secondary);
+    }
+
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .btn-danger-filled {
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--result-loss);
+      background: var(--result-loss-bg);
+      color: var(--result-loss-text);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-toolbar" role="group" aria-label="Estados da tela T04">
+    <span class="preview-toolbar__label">Estado T04:</span>
+    <button class="state-btn is-active" data-state="win-finished">Finalizada (V · 2–1)</button>
+    <button class="state-btn" data-state="time-ended">Tempo esgotado (V · 1–0)</button>
+    <button class="state-btn" data-state="in-progress">Em andamento (1–1)</button>
+    <button class="state-btn" data-state="delete-dialog">Diálogo: Excluir</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         TEMA ESCURO — ARENA NOTURNA (Padrão)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup>
+        <div class="status-bar">
+          <span>21:46</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="top-bar">
+          <button type="button" class="icon-nav-btn" aria-label="Voltar para Partidas">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5"/>
+              <path d="m12 19-7-7 7-7"/>
+            </svg>
+          </button>
+          <h1 class="top-bar__title">Detalhe da partida</h1>
+        </header>
+
+        <main class="scroll-content" data-screen-body></main>
+
+        <footer class="screen-footer" data-screen-footer></footer>
+
+        <div class="dialog-backdrop" data-delete-dialog role="alertdialog" aria-modal="true" aria-label="Excluir partida">
+          <div class="dialog-card">
+            <h2 class="dialog-title">Excluir partida?</h2>
+            <p class="dialog-body">Esta partida e todos os jogos registrados nela serão removidos permanentemente.</p>
+            <div class="dialog-actions">
+              <button type="button" class="btn-secondary" data-cancel-delete>Cancelar</button>
+              <button type="button" class="btn-danger-filled" data-confirm-delete>Excluir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TEMA CLARO — FICHÁRIO DE COLECIONADOR
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup>
+        <div class="status-bar">
+          <span>21:46</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="top-bar">
+          <button type="button" class="icon-nav-btn" aria-label="Voltar para Partidas">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5"/>
+              <path d="m12 19-7-7 7-7"/>
+            </svg>
+          </button>
+          <h1 class="top-bar__title">Detalhe da partida</h1>
+        </header>
+
+        <main class="scroll-content" data-screen-body></main>
+
+        <footer class="screen-footer" data-screen-footer></footer>
+
+        <div class="dialog-backdrop" data-delete-dialog role="alertdialog" aria-modal="true" aria-label="Excluir partida">
+          <div class="dialog-card">
+            <h2 class="dialog-title">Excluir partida?</h2>
+            <p class="dialog-body">Esta partida e todos os jogos registrados nela serão removidos permanentemente.</p>
+            <div class="dialog-actions">
+              <button type="button" class="btn-secondary" data-cancel-delete>Cancelar</button>
+              <button type="button" class="btn-danger-filled" data-confirm-delete>Excluir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = {
+      win: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      loss: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      draw: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></svg>`,
+      clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      edit: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+      trash: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`
+    };
+
+    const SCENARIOS = {
+      'win-finished': {
+        stripeClass: 'stripe--win',
+        overline: 'League Cup · MD3',
+        date: '3 dez 2026 · 13:45',
+        myDeck: { badge: 'DR', arch: 'Dragapult ex' },
+        opponent: { badge: 'CH', arch: 'Charizard ex', empty: false },
+        score: '2–1',
+        resultType: 'win',
+        resultLabel: 'V',
+        endedOnTime: false,
+        inProgress: false,
+        games: [
+          { index: 1, result: 'win', label: 'V', turn: 'Comecei' },
+          { index: 2, result: 'loss', label: 'D', turn: 'Oponente começou' },
+          { index: 3, result: 'win', label: 'V', turn: 'Comecei' }
+        ],
+        notes: 'No jogo 3 segurei o Counter Catcher para o Pidgeot ex no turno 4 e travei a compra com Unfair Stamp.'
+      },
+      'time-ended': {
+        stripeClass: 'stripe--win',
+        overline: 'Regional · MD3',
+        date: '3 dez 2026 · 11:20',
+        myDeck: { badge: 'DR', arch: 'Dragapult ex' },
+        opponent: { badge: 'GD', arch: 'Gardevoir ex', empty: false },
+        score: '1–0',
+        resultType: 'win',
+        resultLabel: 'V',
+        endedOnTime: true,
+        inProgress: false,
+        games: [
+          { index: 1, result: 'win', label: 'V', turn: 'Oponente começou' }
+        ],
+        notes: 'Jogo 1 durou 38 min. Tempo esgotou no início do jogo 2 antes do turno 0.'
+      },
+      'in-progress': {
+        stripeClass: 'stripe--inprogress',
+        overline: 'Liga local · MD3',
+        date: '3 dez 2026 · 15:10',
+        myDeck: { badge: 'RB', arch: 'Raging Bolt ex' },
+        opponent: { badge: '?', arch: 'Oponente não informado', empty: true },
+        score: '1–1',
+        resultType: 'inprogress',
+        resultLabel: 'Em andamento',
+        endedOnTime: false,
+        inProgress: true,
+        games: [
+          { index: 1, result: 'loss', label: 'D', turn: 'Oponente começou' },
+          { index: 2, result: 'win', label: 'V', turn: 'Comecei' }
+        ],
+        notes: ''
+      }
+    };
+
+    function renderScenario(phone, scenarioKey, openDialog = false) {
+      const data = SCENARIOS[scenarioKey];
+      const body = phone.querySelector('[data-screen-body]');
+      const footer = phone.querySelector('[data-screen-footer]');
+      const dialog = phone.querySelector('[data-delete-dialog]');
+
+      const resultChipHtml = data.inProgress
+        ? `<span class="result-chip result-chip--inprogress">${data.resultLabel}</span>`
+        : `<span class="result-chip result-chip--${data.resultType}">${ICONS[data.resultType]}${data.resultLabel}</span>`;
+
+      const timeBadgeHtml = data.endedOnTime
+        ? `<span class="time-badge">${ICONS.clock} Tempo esgotado</span>`
+        : '';
+
+      const gamesHtml = data.games.map((g, idx) => {
+        const isLast = idx === data.games.length - 1;
+        const actionsHtml = isLast
+          ? `<div class="game-actions">
+               <button type="button" class="game-action-btn" aria-label="Corrigir jogo ${g.index}" title="Corrigir último jogo">
+                 ${ICONS.edit}
+               </button>
+               <button type="button" class="game-action-btn game-action-btn--danger" ${data.endedOnTime ? 'disabled title="Desmarque tempo esgotado para excluir"' : 'title="Excluir último jogo"'} aria-label="Excluir jogo ${g.index}">
+                 ${ICONS.trash}
+               </button>
+             </div>`
+          : '';
+
+        return `
+          <div class="game-row">
+            <div class="game-row__left">
+              <span class="result-chip result-chip--sm result-chip--${g.result}">
+                ${ICONS[g.result]}${g.label}
+              </span>
+              <div class="game-info">
+                <span class="game-title">Jogo ${g.index}</span>
+                <span class="game-turn">${g.turn}</span>
+              </div>
+            </div>
+            ${actionsHtml}
+          </div>`;
+      }).join('');
+
+      const timeLockNote = data.endedOnTime
+        ? `<p class="time-lock-note">Para excluir o último jogo, desmarque "Tempo esgotado" em Editar.</p>`
+        : '';
+
+      const notesHtml = data.notes
+        ? `<section class="section">
+             <div class="section-header">
+               <h2 class="section-label">Notas</h2>
+             </div>
+             <div class="notes-card">${data.notes}</div>
+           </section>`
+        : '';
+
+      body.innerHTML = `
+        <section class="summary-card">
+          <span class="summary-card__stripe ${data.stripeClass}"></span>
+          <div class="summary-meta-top">
+            <span class="summary-overline">${data.overline}</span>
+            <span class="summary-date">${data.date}</span>
+          </div>
+
+          <div class="matchup-row">
+            <div class="deck-side">
+              <div class="archetype-badge">${data.myDeck.badge}</div>
+              <span class="deck-side__role">Seu deck</span>
+              <span class="deck-side__name">${data.myDeck.arch}</span>
+            </div>
+
+            <span class="vs-pill">vs</span>
+
+            <div class="deck-side deck-side--right">
+              <div class="archetype-badge ${data.opponent.empty ? 'archetype-badge--unknown' : ''}">${data.opponent.badge}</div>
+              <span class="deck-side__role">Oponente</span>
+              <span class="deck-side__name ${data.opponent.empty ? 'deck-side__name--empty' : ''}">${data.opponent.arch}</span>
+            </div>
+          </div>
+
+          <div class="score-hero">
+            <div class="score-hero__left">
+              <span class="display-score">${data.score}</span>
+              ${resultChipHtml}
+            </div>
+            ${timeBadgeHtml}
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h2 class="section-label">Jogos</h2>
+            <span class="section-hint">Só o último jogo pode ser alterado</span>
+          </div>
+          <div class="games-card">
+            ${gamesHtml}
+          </div>
+          ${timeLockNote}
+        </section>
+
+        ${notesHtml}
+      `;
+
+      footer.innerHTML = data.inProgress
+        ? `<button type="button" class="btn-primary">Continuar registro</button>
+           <button type="button" class="btn-danger-text" data-open-delete>Excluir</button>`
+        : `<button type="button" class="btn-secondary">Editar</button>
+           <button type="button" class="btn-danger-text" data-open-delete>Excluir</button>`;
+
+      footer.querySelector('[data-open-delete]').addEventListener('click', () => {
+        dialog.classList.add('is-open');
+      });
+
+      dialog.classList.toggle('is-open', openDialog);
+    }
+
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function applyState(state) {
+      stateButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.state === state));
+
+      const openDialog = state === 'delete-dialog';
+      const scenarioKey = openDialog ? 'win-finished' : state;
+
+      mockups.forEach((phone) => renderScenario(phone, scenarioKey, openDialog));
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyState(btn.dataset.state));
+    });
+
+    mockups.forEach((phone) => {
+      const dialog = phone.querySelector('[data-delete-dialog]');
+      phone.querySelector('[data-cancel-delete]').addEventListener('click', () => {
+        dialog.classList.remove('is-open');
+      });
+      phone.querySelector('[data-confirm-delete]').addEventListener('click', () => {
+        dialog.classList.remove('is-open');
+      });
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.classList.remove('is-open');
+      });
+    });
+
+    applyState('win-finished');
+  </script>
+</body>
+</html>

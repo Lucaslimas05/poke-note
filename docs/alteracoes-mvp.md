@@ -51,25 +51,30 @@ Mudanças decididas durante o desenvolvimento que ainda **não estão** no [docu
 
   ```
   src/app/
-  ├─ _layout.tsx               providers (TanStack Query, tema) e Stack raiz com as rotas protegidas
-  ├─ (auth)/                   sem sessão
-  │  ├─ login.tsx              T01
-  │  └─ register.tsx           T02
-  └─ (app)/                    com sessão
-     ├─ _layout.tsx            Stack: abas + modais
+  ├─ _layout.tsx                    providers (TanStack Query, tema) e Stack raiz com as rotas protegidas
+  ├─ (auth)/                        sem sessão
+  │  ├─ login/index.tsx             T01
+  │  └─ register/index.tsx          T02
+  └─ (app)/                         com sessão
+     ├─ _layout.tsx                 Stack: abas + modais
      ├─ (tabs)/
-     │  ├─ _layout.tsx         Tabs com 5 itens
-     │  ├─ matches/            index.tsx (T03), [id].tsx (T04)
-     │  ├─ decks/              index.tsx (T07), [id].tsx (T08)
-     │  ├─ new-match.tsx       aba falsa do botão central: só abre o modal de registro
-     │  ├─ stats.tsx           T10
-     │  └─ profile/            index.tsx (T11), about.tsx (T12), delete-account.tsx (T13)
-     ├─ match/new.tsx          T05 nova partida (modal de tela cheia)
-     ├─ match/[id]/edit.tsx    T05 edição ou continuação
-     ├─ deck/new.tsx           T09 novo deck (modal)
-     └─ deck/[id]/edit.tsx     T09 edição
+     │  ├─ _layout.tsx              Tabs com 5 itens
+     │  ├─ matches/index.tsx        T03
+     │  ├─ matches/[id]/index.tsx   T04
+     │  ├─ decks/index.tsx          T07
+     │  ├─ decks/[id]/index.tsx     T08
+     │  ├─ new-match/index.tsx      aba falsa do botão central: só abre o modal de registro
+     │  ├─ stats/index.tsx          T10
+     │  ├─ profile/index.tsx        T11
+     │  ├─ profile/about/index.tsx  T12
+     │  └─ profile/delete-account/index.tsx  T13
+     ├─ match/new/index.tsx         T05 nova partida (modal de tela cheia)
+     ├─ match/[id]/edit/index.tsx   T05 edição ou continuação
+     ├─ deck/new/index.tsx          T09 novo deck (modal)
+     └─ deck/[id]/edit/index.tsx    T09 edição
   ```
 
+- **Uma pasta por rota:** a tela fica sempre no `index.tsx` da pasta (`delete-account/index.tsx`, não `delete-account.tsx`). A URL é a mesma.
 - **Proteção por sessão:** o layout raiz usa `Stack.Protected` com a sessão como `guard`: sem token só existe `(auth)`, com token só existe `(app)`. Nada de redirecionar manualmente em cada tela. Logout, 401 e exclusão de conta só limpam a sessão; o roteador troca de grupo sozinho.
 - **Botão central:** a aba `new-match` não tem tela; o `tabPress` dela é cancelado e faz `router.push('/match/new')`.
 - **Arquivos de rota finos:** cada arquivo em `src/app/` só lê os parâmetros e renderiza a tela de `src/screens/`. A lógica fica nas telas, como antes; `src/navigation/` deixa de existir.

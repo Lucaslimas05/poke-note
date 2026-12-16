@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T07 · Lista de decks — Protótipo (Arena noturna & Fichário de colecionador)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+
+      --title-display: #E8EAF2;
+      --tab-active: #FFCC00;
+      --winrate-strong: #7EE2AE;
+
+      --result-win: #2BC275;
+      --result-loss: #F0565C;
+
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+      --skeleton-base: #1A2036;
+      --skeleton-shine: #242B45;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+
+      --title-display: #1D3E6E;
+      --tab-active: #1D3E6E;
+      --winrate-strong: #0F5C36;
+
+      --result-win: #1F9D5C;
+      --result-loss: #C42B3A;
+
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+      --skeleton-base: #ECE7DC;
+      --skeleton-shine: #F6F2E9;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* Barra externa de estados */
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 860px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    /* Moldura do aparelho (375 x 812) */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       CABEÇALHO T07 ("Decks" + botão "+")
+       ========================================================= */
+    .screen-header {
+      padding: var(--space-sm) var(--space-lg) var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .screen-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 28px;
+      line-height: 32px;
+      color: var(--title-display);
+      letter-spacing: 0.2px;
+    }
+
+    .add-deck-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--secondary);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .add-deck-btn:hover {
+      background: var(--surface-raised);
+      border-color: var(--secondary);
+    }
+
+    /* =========================================================
+       LISTA DE DECKS
+       ========================================================= */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xs) var(--space-lg) var(--space-xl);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    .decks-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .deck-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .deck-card:hover {
+      background: var(--surface-raised);
+    }
+
+    .deck-card--archived {
+      background: var(--surface);
+      border-style: dashed;
+    }
+
+    .deck-card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .deck-card__identity {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+      flex: 1;
+    }
+
+    .archetype-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .deck-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .deck-name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deck-archetype {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deck-chevron {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .archived-pill {
+      height: 22px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* Linha de números: "24 partidas · 14-8-2 · 58%" */
+    .deck-stats-row {
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .deck-stats-summary {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .deck-stats-dot {
+      color: var(--text-secondary);
+    }
+
+    .deck-record {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .deck-winrate {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 17px;
+      line-height: 20px;
+      color: var(--winrate-strong);
+      flex-shrink: 0;
+    }
+
+    .deck-winrate--low {
+      color: var(--text-secondary);
+    }
+
+    .low-sample-tag {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--text-secondary);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Link "Ver arquivados (3)" e seção arquivados */
+    .archived-toggle-wrap {
+      display: flex;
+      justify-content: center;
+      padding: var(--space-sm) 0 var(--space-md);
+    }
+
+    .archived-link {
+      background: none;
+      border: none;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: var(--radius-full);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .archived-link:hover {
+      background: var(--surface);
+    }
+
+    .archived-section {
+      display: none;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-xs);
+    }
+
+    .archived-section.is-visible {
+      display: flex;
+    }
+
+    .section-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 2px;
+    }
+
+    /* =========================================================
+       ESTADOS: VAZIO / ERRO / SKELETON
+       ========================================================= */
+    .state-view {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 48px var(--space-lg);
+      gap: var(--space-md);
+      min-height: 480px;
+    }
+
+    .state-view.is-visible {
+      display: flex;
+    }
+
+    .state-icon-box {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .state-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .state-desc {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-secondary);
+      max-width: 260px;
+    }
+
+    .btn-primary {
+      height: 48px;
+      padding: 0 var(--space-xl);
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+      margin-top: var(--space-sm);
+    }
+
+    .btn-secondary {
+      height: 48px;
+      padding: 0 var(--space-xl);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      cursor: pointer;
+      margin-top: var(--space-sm);
+    }
+
+    /* Skeleton */
+    .skeleton-list {
+      display: none;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .skeleton-list.is-visible {
+      display: flex;
+    }
+
+    .skeleton-card {
+      height: 112px;
+      border-radius: var(--radius-lg);
+      background: var(--skeleton-base);
+      border: 1px solid var(--border);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .skeleton-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+      transform: translateX(-100%);
+      animation: shimmer 1.4s infinite;
+    }
+
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    .sk-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sk-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--border);
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+
+    .sk-line {
+      height: 12px;
+      border-radius: 6px;
+      background: var(--border);
+      opacity: 0.55;
+    }
+
+    /* =========================================================
+       TAB BAR INFERIOR (Aba "Decks" ativa)
+       ========================================================= */
+    .tab-bar {
+      height: 76px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px 14px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      height: 48px;
+    }
+
+    .tab-item.is-active {
+      color: var(--tab-active);
+    }
+
+    .tab-label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 11px;
+      line-height: 14px;
+    }
+
+    .tab-fab-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-fab {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transform: translateY(-10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .tab-fab:active {
+      background: var(--primary-pressed);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-toolbar" role="group" aria-label="Estados da tela T07">
+    <span class="preview-toolbar__label">Estado T07:</span>
+    <button class="state-btn is-active" data-state="populated">Lista com decks</button>
+    <button class="state-btn" data-state="with-archived">Com arquivados abertos</button>
+    <button class="state-btn" data-state="loading">Carregando (Skeleton)</button>
+    <button class="state-btn" data-state="empty">Vazio (sem decks)</button>
+    <button class="state-btn" data-state="error">Erro de rede</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         TEMA ESCURO — ARENA NOTURNA (Padrão)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup>
+        <div class="status-bar">
+          <span>21:50</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="screen-header">
+          <h1 class="screen-title">Decks</h1>
+          <button type="button" class="add-deck-btn" aria-label="Novo deck">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+        </header>
+
+        <main class="scroll-content">
+          <!-- LISTA POPULADA -->
+          <div class="decks-list" data-view="populated">
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">DR</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Dragapult Dusknoir</span>
+                    <span class="deck-archetype">Dragapult ex</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>24 partidas</span>
+                  <span class="deck-stats-dot">·</span>
+                  <span class="deck-record">14-8-2</span>
+                </div>
+                <span class="deck-winrate">58%</span>
+              </div>
+            </button>
+
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">RB</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Raging Bolt Ogerpon</span>
+                    <span class="deck-archetype">Raging Bolt ex</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>12 partidas</span>
+                  <span class="deck-stats-dot">·</span>
+                  <span class="deck-record">5-6-1</span>
+                </div>
+                <span class="deck-winrate deck-winrate--low">42%</span>
+              </div>
+            </button>
+
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">CH</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Charizard Liga</span>
+                    <span class="deck-archetype">Charizard Pidgeot</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>3 partidas</span>
+                  <span class="deck-stats-dot">·</span>
+                  <span class="deck-record">2-1-0</span>
+                  <span class="low-sample-tag">poucos dados</span>
+                </div>
+                <span class="deck-winrate deck-winrate--low">67%</span>
+              </div>
+            </button>
+
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">GD</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Gardevoir Regional</span>
+                    <span class="deck-archetype">Gardevoir ex</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>0 partidas finalizadas</span>
+                </div>
+                <span class="deck-winrate deck-winrate--low">—</span>
+              </div>
+            </button>
+
+            <div class="archived-toggle-wrap">
+              <button type="button" class="archived-link" data-toggle-archived>
+                <span data-archived-link-label>Ver arquivados (3)</span>
+              </button>
+            </div>
+
+            <section class="archived-section" data-archived-section>
+              <h2 class="section-label">Arquivados</h2>
+
+              <button type="button" class="deck-card deck-card--archived">
+                <div class="deck-card__top">
+                  <div class="deck-card__identity">
+                    <div class="archetype-badge">LG</div>
+                    <div class="deck-titles">
+                      <span class="deck-name">Lugia VSTAR</span>
+                      <span class="deck-archetype">Lugia Archeops</span>
+                    </div>
+                  </div>
+                  <span class="deck-chevron">
+                    <span class="archived-pill">Arquivado</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
+                <div class="deck-stats-row">
+                  <div class="deck-stats-summary">
+                    <span>19 partidas</span>
+                    <span class="deck-stats-dot">·</span>
+                    <span class="deck-record">10-7-2</span>
+                  </div>
+                  <span class="deck-winrate deck-winrate--low">53%</span>
+                </div>
+              </button>
+
+              <button type="button" class="deck-card deck-card--archived">
+                <div class="deck-card__top">
+                  <div class="deck-card__identity">
+                    <div class="archetype-badge">RN</div>
+                    <div class="deck-titles">
+                      <span class="deck-name">Regidrago Cup</span>
+                      <span class="deck-archetype">Regidrago VSTAR</span>
+                    </div>
+                  </div>
+                  <span class="deck-chevron">
+                    <span class="archived-pill">Arquivado</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
+                <div class="deck-stats-row">
+                  <div class="deck-stats-summary">
+                    <span>11 partidas</span>
+                    <span class="deck-stats-dot">·</span>
+                    <span class="deck-record">7-4-0</span>
+                  </div>
+                  <span class="deck-winrate deck-winrate--low">64%</span>
+                </div>
+              </button>
+
+              <button type="button" class="deck-card deck-card--archived">
+                <div class="deck-card__top">
+                  <div class="deck-card__identity">
+                    <div class="archetype-badge">KL</div>
+                    <div class="deck-titles">
+                      <span class="deck-name">Klawf Terapagos</span>
+                      <span class="deck-archetype">Klawf ex</span>
+                    </div>
+                  </div>
+                  <span class="deck-chevron">
+                    <span class="archived-pill">Arquivado</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
+                <div class="deck-stats-row">
+                  <div class="deck-stats-summary">
+                    <span>6 partidas</span>
+                    <span class="deck-stats-dot">·</span>
+                    <span class="deck-record">3-3-0</span>
+                  </div>
+                  <span class="deck-winrate deck-winrate--low">50%</span>
+                </div>
+              </button>
+            </section>
+          </div>
+
+          <!-- SKELETON -->
+          <div class="skeleton-list" data-view="loading">
+            <div class="skeleton-card">
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 58%;"></div>
+                  <div class="sk-line" style="width: 36%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 72%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 64%;"></div>
+                  <div class="sk-line" style="width: 40%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 66%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 48%;"></div>
+                  <div class="sk-line" style="width: 32%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 55%;"></div>
+            </div>
+          </div>
+
+          <!-- VAZIO -->
+          <div class="state-view" data-view="empty">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="5" width="12" height="16" rx="2"/>
+                <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Você ainda não tem decks</h2>
+            <p class="state-desc">Cadastre seu primeiro deck com nome, arquétipo e lista opcional do TCG Live.</p>
+            <button type="button" class="btn-primary">Criar deck</button>
+          </div>
+
+          <!-- ERRO -->
+          <div class="state-view" data-view="error">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--result-loss)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Erro ao carregar decks</h2>
+            <p class="state-desc">Não foi possível buscar seus decks. Verifique sua conexão.</p>
+            <button type="button" class="btn-secondary" data-retry>Tentar novamente</button>
+          </div>
+        </main>
+
+        <nav class="tab-bar" aria-label="Navegação principal">
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+            </svg>
+            <span class="tab-label">Partidas</span>
+          </button>
+
+          <button type="button" class="tab-item is-active">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="5" width="12" height="16" rx="2"/>
+              <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+            </svg>
+            <span class="tab-label">Decks</span>
+          </button>
+
+          <div class="tab-fab-slot">
+            <button type="button" class="tab-fab" aria-label="Registrar partida">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            <span class="tab-label">Estatísticas</span>
+          </button>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TEMA CLARO — FICHÁRIO DE COLECIONADOR
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup>
+        <div class="status-bar">
+          <span>21:50</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="screen-header">
+          <h1 class="screen-title">Decks</h1>
+          <button type="button" class="add-deck-btn" aria-label="Novo deck">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+        </header>
+
+        <main class="scroll-content">
+          <div class="decks-list" data-view="populated">
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">DR</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Dragapult Dusknoir</span>
+                    <span class="deck-archetype">Dragapult ex</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>24 partidas</span>
+                  <span class="deck-stats-dot">·</span>
+                  <span class="deck-record">14-8-2</span>
+                </div>
+                <span class="deck-winrate">58%</span>
+              </div>
+            </button>
+
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">RB</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Raging Bolt Ogerpon</span>
+                    <span class="deck-archetype">Raging Bolt ex</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>12 partidas</span>
+                  <span class="deck-stats-dot">·</span>
+                  <span class="deck-record">5-6-1</span>
+                </div>
+                <span class="deck-winrate deck-winrate--low">42%</span>
+              </div>
+            </button>
+
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">CH</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Charizard Liga</span>
+                    <span class="deck-archetype">Charizard Pidgeot</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>3 partidas</span>
+                  <span class="deck-stats-dot">·</span>
+                  <span class="deck-record">2-1-0</span>
+                  <span class="low-sample-tag">poucos dados</span>
+                </div>
+                <span class="deck-winrate deck-winrate--low">67%</span>
+              </div>
+            </button>
+
+            <button type="button" class="deck-card">
+              <div class="deck-card__top">
+                <div class="deck-card__identity">
+                  <div class="archetype-badge">GD</div>
+                  <div class="deck-titles">
+                    <span class="deck-name">Gardevoir Regional</span>
+                    <span class="deck-archetype">Gardevoir ex</span>
+                  </div>
+                </div>
+                <span class="deck-chevron">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </div>
+              <div class="deck-stats-row">
+                <div class="deck-stats-summary">
+                  <span>0 partidas finalizadas</span>
+                </div>
+                <span class="deck-winrate deck-winrate--low">—</span>
+              </div>
+            </button>
+
+            <div class="archived-toggle-wrap">
+              <button type="button" class="archived-link" data-toggle-archived>
+                <span data-archived-link-label>Ver arquivados (3)</span>
+              </button>
+            </div>
+
+            <section class="archived-section" data-archived-section>
+              <h2 class="section-label">Arquivados</h2>
+
+              <button type="button" class="deck-card deck-card--archived">
+                <div class="deck-card__top">
+                  <div class="deck-card__identity">
+                    <div class="archetype-badge">LG</div>
+                    <div class="deck-titles">
+                      <span class="deck-name">Lugia VSTAR</span>
+                      <span class="deck-archetype">Lugia Archeops</span>
+                    </div>
+                  </div>
+                  <span class="deck-chevron">
+                    <span class="archived-pill">Arquivado</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
+                <div class="deck-stats-row">
+                  <div class="deck-stats-summary">
+                    <span>19 partidas</span>
+                    <span class="deck-stats-dot">·</span>
+                    <span class="deck-record">10-7-2</span>
+                  </div>
+                  <span class="deck-winrate deck-winrate--low">53%</span>
+                </div>
+              </button>
+
+              <button type="button" class="deck-card deck-card--archived">
+                <div class="deck-card__top">
+                  <div class="deck-card__identity">
+                    <div class="archetype-badge">RN</div>
+                    <div class="deck-titles">
+                      <span class="deck-name">Regidrago Cup</span>
+                      <span class="deck-archetype">Regidrago VSTAR</span>
+                    </div>
+                  </div>
+                  <span class="deck-chevron">
+                    <span class="archived-pill">Arquivado</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
+                <div class="deck-stats-row">
+                  <div class="deck-stats-summary">
+                    <span>11 partidas</span>
+                    <span class="deck-stats-dot">·</span>
+                    <span class="deck-record">7-4-0</span>
+                  </div>
+                  <span class="deck-winrate deck-winrate--low">64%</span>
+                </div>
+              </button>
+
+              <button type="button" class="deck-card deck-card--archived">
+                <div class="deck-card__top">
+                  <div class="deck-card__identity">
+                    <div class="archetype-badge">KL</div>
+                    <div class="deck-titles">
+                      <span class="deck-name">Klawf Terapagos</span>
+                      <span class="deck-archetype">Klawf ex</span>
+                    </div>
+                  </div>
+                  <span class="deck-chevron">
+                    <span class="archived-pill">Arquivado</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </div>
+                <div class="deck-stats-row">
+                  <div class="deck-stats-summary">
+                    <span>6 partidas</span>
+                    <span class="deck-stats-dot">·</span>
+                    <span class="deck-record">3-3-0</span>
+                  </div>
+                  <span class="deck-winrate deck-winrate--low">50%</span>
+                </div>
+              </button>
+            </section>
+          </div>
+
+          <!-- SKELETON -->
+          <div class="skeleton-list" data-view="loading">
+            <div class="skeleton-card">
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 58%;"></div>
+                  <div class="sk-line" style="width: 36%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 72%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 64%;"></div>
+                  <div class="sk-line" style="width: 40%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 66%;"></div>
+            </div>
+            <div class="skeleton-card">
+              <div class="sk-row">
+                <div class="sk-box"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                  <div class="sk-line" style="width: 48%;"></div>
+                  <div class="sk-line" style="width: 32%;"></div>
+                </div>
+              </div>
+              <div class="sk-line" style="width: 55%;"></div>
+            </div>
+          </div>
+
+          <!-- VAZIO -->
+          <div class="state-view" data-view="empty">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="5" width="12" height="16" rx="2"/>
+                <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Você ainda não tem decks</h2>
+            <p class="state-desc">Cadastre seu primeiro deck com nome, arquétipo e lista opcional do TCG Live.</p>
+            <button type="button" class="btn-primary">Criar deck</button>
+          </div>
+
+          <!-- ERRO -->
+          <div class="state-view" data-view="error">
+            <div class="state-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--result-loss)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <h2 class="state-title">Erro ao carregar decks</h2>
+            <p class="state-desc">Não foi possível buscar seus decks. Verifique sua conexão.</p>
+            <button type="button" class="btn-secondary" data-retry>Tentar novamente</button>
+          </div>
+        </main>
+
+        <nav class="tab-bar" aria-label="Navegação principal">
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+            </svg>
+            <span class="tab-label">Partidas</span>
+          </button>
+
+          <button type="button" class="tab-item is-active">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="5" width="12" height="16" rx="2"/>
+              <path d="M8 3h10a2 2 0 0 1 2 2v14"/>
+            </svg>
+            <span class="tab-label">Decks</span>
+          </button>
+
+          <div class="tab-fab-slot">
+            <button type="button" class="tab-fab" aria-label="Registrar partida">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+            <span class="tab-label">Estatísticas</span>
+          </button>
+
+          <button type="button" class="tab-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span class="tab-label">Perfil</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function setArchivedVisible(phone, showArchived) {
+      const section = phone.querySelector('[data-archived-section]');
+      const label = phone.querySelector('[data-archived-link-label]');
+      section.classList.toggle('is-visible', showArchived);
+      label.textContent = showArchived ? 'Ocultar arquivados (3)' : 'Ver arquivados (3)';
+    }
+
+    function applyState(state) {
+      stateButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.state === state));
+
+      const showArchived = state === 'with-archived';
+      const contentView = showArchived ? 'populated' : state;
+
+      mockups.forEach((phone) => {
+        const views = phone.querySelectorAll('[data-view]');
+        views.forEach((v) => {
+          const match = v.dataset.view === contentView;
+          v.classList.toggle('is-hidden', !match);
+          if (v.classList.contains('state-view') || v.classList.contains('skeleton-list')) {
+            v.classList.toggle('is-visible', match);
+          }
+        });
+        setArchivedVisible(phone, showArchived);
+      });
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyState(btn.dataset.state));
+    });
+
+    mockups.forEach((phone) => {
+      const toggleBtn = phone.querySelector('[data-toggle-archived]');
+      toggleBtn?.addEventListener('click', () => {
+        const section = phone.querySelector('[data-archived-section]');
+        setArchivedVisible(phone, !section.classList.contains('is-visible'));
+      });
+      phone.querySelector('[data-retry]')?.addEventListener('click', () => applyState('populated'));
+    });
+
+    applyState('populated');
+  </script>
+</body>
+</html>

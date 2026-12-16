@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T09 · Criar / editar deck — Protótipo (Arena noturna & Fichário de colecionador)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       TOKENS DO GUIA DE DESIGN (mesmos nomes nos dois temas)
+       ========================================================= */
+    .theme-dark {
+      --bg: #0E1220;
+      --surface: #1A2036;
+      --surface-raised: #242B45;
+      --border: #2E3654;
+      --text-primary: #E8EAF2;
+      --text-secondary: #9AA3BD;
+      --text-muted: #6B7493;
+      --primary: #FFCC00;
+      --primary-pressed: #E6B800;
+      --on-primary: #0E1220;
+      --secondary: #3B6EF5;
+      --on-secondary: #FFFFFF;
+      --highlight: #FFCC00;
+      --overlay: rgba(14, 18, 32, 0.70);
+
+      --title-display: #E8EAF2;
+
+      --result-loss: #F0565C;
+      --result-loss-bg: #3A1A22;
+      --result-loss-text: #FF9EA2;
+
+      --card-shadow: none;
+      --status-bar-color: #E8EAF2;
+    }
+
+    .theme-light {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-raised: #FBF8F2;
+      --border: #E6DFCF;
+      --text-primary: #1F1F24;
+      --text-secondary: #5B5A63;
+      --text-muted: #8A8790;
+      --primary: #D62839;
+      --primary-pressed: #B51F2F;
+      --on-primary: #FFFFFF;
+      --secondary: #1D3E6E;
+      --on-secondary: #FFFFFF;
+      --highlight: #C9A227;
+      --overlay: rgba(31, 31, 36, 0.50);
+
+      --title-display: #1D3E6E;
+
+      --result-loss: #C42B3A;
+      --result-loss-bg: #FBE1E3;
+      --result-loss-text: #7A1522;
+
+      --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --status-bar-color: #1F1F24;
+    }
+
+    /* =========================================================
+       ESPAÇAMENTOS E RAIOS (Grade de 4 pt)
+       ========================================================= */
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 24px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #14161D;
+      color: #E8EAF2;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .preview-toolbar {
+      background: #1E222D;
+      border: 1px solid #2E3446;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 880px;
+      width: 100%;
+    }
+
+    .preview-toolbar__label {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+      margin-right: 4px;
+    }
+
+    .state-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #353C52;
+      background: transparent;
+      color: #E8EAF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #6B7493;
+    }
+
+    .state-btn.is-active {
+      background: #3B6EF5;
+      border-color: #3B6EF5;
+      color: #FFFFFF;
+    }
+
+    .phones-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .phone-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-caption {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9AA3BD;
+    }
+
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      border: 8px solid #090B12;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .status-bar {
+      height: 44px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--status-bar-color);
+      flex-shrink: 0;
+    }
+
+    .status-bar__icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       TOP BAR DE PÁGINA ("←" + Título)
+       ========================================================= */
+    .top-bar {
+      height: 52px;
+      padding: 0 var(--space-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .icon-nav-btn {
+      width: 44px;
+      height: 44px;
+      margin-left: -10px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-nav-btn:hover {
+      background: var(--surface);
+    }
+
+    .top-bar__title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    /* =========================================================
+       FORMULÁRIO T09
+       ========================================================= */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-md) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      scrollbar-width: none;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .field__label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+    }
+
+    .char-counter {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .input {
+      width: 100%;
+      height: 48px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .input:focus {
+      border: 2px solid var(--secondary);
+      padding-left: 11px;
+    }
+
+    .input.is-error {
+      border-color: var(--result-loss);
+    }
+
+    /* Campo seletor de arquétipo (abre T06) */
+    .select-trigger {
+      width: 100%;
+      min-height: 48px;
+      padding: 6px var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease;
+    }
+
+    .select-trigger:hover {
+      border-color: var(--secondary);
+    }
+
+    .select-trigger.is-error {
+      border-color: var(--result-loss);
+    }
+
+    .select-trigger__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .mini-arch-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .select-trigger__text {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-primary);
+    }
+
+    .select-trigger__placeholder {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-muted);
+    }
+
+    .select-trigger__chevron {
+      color: var(--text-secondary);
+      display: flex;
+      flex-shrink: 0;
+    }
+
+    .field__error {
+      display: none;
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--result-loss-text);
+      margin-top: 2px;
+    }
+
+    .field.has-error .field__error {
+      display: block;
+    }
+
+    /* Botão Colar e Textarea da Lista */
+    .paste-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--secondary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .paste-btn:hover {
+      background: var(--surface-raised);
+      border-color: var(--secondary);
+    }
+
+    .textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--text-primary);
+      resize: vertical;
+      outline: none;
+    }
+
+    .textarea::placeholder {
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    .textarea:focus {
+      border: 2px solid var(--secondary);
+      padding: 11px;
+    }
+
+    .field__hint {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* =========================================================
+       RODAPÉ DA PÁGINA (Botão principal em largura total)
+       ========================================================= */
+    .screen-footer {
+      padding: var(--space-md) var(--space-lg) var(--space-xl);
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+      background: var(--primary-pressed);
+    }
+
+    .btn-primary.is-loading {
+      opacity: 0.85;
+      cursor: wait;
+    }
+
+    .spinner {
+      display: none;
+      width: 16px;
+      height: 16px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    .btn-primary.is-loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* =========================================================
+       BOTTOM SHEET MINI T06 (Seletor de Arquétipo do meu deck)
+       ========================================================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      z-index: 20;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .bottom-sheet {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: var(--space-sm) var(--space-lg) var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      height: 76%;
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: var(--radius-full);
+      background: var(--border);
+      align-self: center;
+      margin-bottom: var(--space-xs);
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      line-height: 26px;
+      color: var(--title-display);
+    }
+
+    .sheet-close {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-right: -8px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-secondary);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .search-input {
+      padding-left: 38px;
+    }
+
+    .search-input:focus {
+      padding-left: 37px;
+    }
+
+    .sheet-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .sheet-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .arch-option {
+      width: 100%;
+      min-height: 54px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .arch-option:hover {
+      background: var(--surface-raised);
+    }
+
+    .arch-option.is-selected {
+      background: var(--surface-raised);
+      border-color: var(--secondary);
+    }
+
+    .arch-option__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-width: 0;
+    }
+
+    .arch-option__name {
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 20px;
+      color: var(--text-primary);
+    }
+
+    .arch-option__aliases {
+      font-family: 'Inter', sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-secondary);
+    }
+
+    .arch-option__check {
+      color: var(--secondary);
+      opacity: 0;
+      display: flex;
+    }
+
+    .arch-option.is-selected .arch-option__check {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="preview-toolbar" role="group" aria-label="Estados da tela T09">
+    <span class="preview-toolbar__label">Estado T09:</span>
+    <button class="state-btn is-active" data-state="create">Novo deck (vazio)</button>
+    <button class="state-btn" data-state="edit">Editar deck (preenchido)</button>
+    <button class="state-btn" data-state="errors">Erros de validação</button>
+    <button class="state-btn" data-state="saving">Salvando…</button>
+  </div>
+
+  <div class="phones-grid">
+    <!-- =========================================================
+         TEMA ESCURO — ARENA NOTURNA (Padrão)
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Arena noturna · Escuro (padrão)</span>
+      <div class="phone-frame theme-dark" data-mockup>
+        <div class="status-bar">
+          <span>15:02</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="top-bar">
+          <button type="button" class="icon-nav-btn" aria-label="Voltar">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5"/>
+              <path d="m12 19-7-7 7-7"/>
+            </svg>
+          </button>
+          <h1 class="top-bar__title" data-page-title>Novo deck</h1>
+        </header>
+
+        <main class="scroll-content">
+          <div class="field" data-field="name">
+            <div class="field__header">
+              <label class="field__label" for="dark-deck-name">Nome do deck</label>
+              <span class="char-counter" data-name-counter>0/40</span>
+            </div>
+            <input
+              id="dark-deck-name"
+              class="input"
+              type="text"
+              maxlength="40"
+              placeholder="Ex.: Dragapult Dusknoir"
+              data-name-input
+            />
+            <span class="field__error">Informe o nome do deck</span>
+          </div>
+
+          <div class="field" data-field="archetype">
+            <div class="field__header">
+              <span class="field__label">Arquétipo</span>
+            </div>
+            <button type="button" class="select-trigger" data-arch-trigger>
+              <div class="select-trigger__left" data-arch-display>
+                <span class="select-trigger__placeholder">Escolher arquétipo</span>
+              </div>
+              <span class="select-trigger__chevron">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </button>
+            <span class="field__error">Escolha o arquétipo do deck</span>
+          </div>
+
+          <div class="field" data-field="list">
+            <div class="field__header">
+              <label class="field__label" for="dark-deck-list">Lista (opcional)</label>
+              <button type="button" class="paste-btn" data-paste-btn>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                <span data-paste-label>Colar</span>
+              </button>
+            </div>
+            <textarea
+              id="dark-deck-list"
+              class="textarea"
+              placeholder="Cole a lista exportada do TCG Live"
+              data-list-input
+            ></textarea>
+            <span class="field__hint">Guardada em texto simples para consulta e cópia rápida.</span>
+          </div>
+        </main>
+
+        <footer class="screen-footer">
+          <button type="button" class="btn-primary" data-save-btn>
+            <span class="spinner" aria-hidden="true"></span>
+            <span data-save-label>Criar deck</span>
+          </button>
+        </footer>
+
+        <!-- Bottom sheet de arquétipos (T06 sem "Mais enfrentados") -->
+        <div class="modal-backdrop" data-arch-modal role="dialog" aria-modal="true" aria-label="Escolher arquétipo">
+          <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <h2 class="sheet-title">Escolher arquétipo</h2>
+              <button type="button" class="sheet-close" data-close-arch aria-label="Fechar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="search-wrap">
+              <span class="search-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input type="search" class="input search-input" placeholder="Buscar arquétipo..." data-arch-search />
+            </div>
+            <div class="sheet-list" data-arch-list></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TEMA CLARO — FICHÁRIO DE COLECIONADOR
+         ========================================================= -->
+    <div class="phone-column">
+      <span class="theme-caption">Fichário de colecionador · Claro</span>
+      <div class="phone-frame theme-light" data-mockup>
+        <div class="status-bar">
+          <span>15:02</span>
+          <div class="status-bar__icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+              <path d="M1 11h2V8H1v3zm4 0h2V5H5v6zm4 0h2V3H9v8zm4 0h2V1h-2v10z" fill="currentColor"/>
+            </svg>
+            <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="1" y="2" width="15" height="8" rx="2"/>
+              <rect x="3" y="4" width="10" height="4" rx="0.5" fill="currentColor" stroke="none"/>
+              <path d="M18 4.5v3" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <header class="top-bar">
+          <button type="button" class="icon-nav-btn" aria-label="Voltar">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5"/>
+              <path d="m12 19-7-7 7-7"/>
+            </svg>
+          </button>
+          <h1 class="top-bar__title" data-page-title>Novo deck</h1>
+        </header>
+
+        <main class="scroll-content">
+          <div class="field" data-field="name">
+            <div class="field__header">
+              <label class="field__label" for="light-deck-name">Nome do deck</label>
+              <span class="char-counter" data-name-counter>0/40</span>
+            </div>
+            <input
+              id="light-deck-name"
+              class="input"
+              type="text"
+              maxlength="40"
+              placeholder="Ex.: Dragapult Dusknoir"
+              data-name-input
+            />
+            <span class="field__error">Informe o nome do deck</span>
+          </div>
+
+          <div class="field" data-field="archetype">
+            <div class="field__header">
+              <span class="field__label">Arquétipo</span>
+            </div>
+            <button type="button" class="select-trigger" data-arch-trigger>
+              <div class="select-trigger__left" data-arch-display>
+                <span class="select-trigger__placeholder">Escolher arquétipo</span>
+              </div>
+              <span class="select-trigger__chevron">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </button>
+            <span class="field__error">Escolha o arquétipo do deck</span>
+          </div>
+
+          <div class="field" data-field="list">
+            <div class="field__header">
+              <label class="field__label" for="light-deck-list">Lista (opcional)</label>
+              <button type="button" class="paste-btn" data-paste-btn>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                <span data-paste-label>Colar</span>
+              </button>
+            </div>
+            <textarea
+              id="light-deck-list"
+              class="textarea"
+              placeholder="Cole a lista exportada do TCG Live"
+              data-list-input
+            ></textarea>
+            <span class="field__hint">Guardada em texto simples para consulta e cópia rápida.</span>
+          </div>
+        </main>
+
+        <footer class="screen-footer">
+          <button type="button" class="btn-primary" data-save-btn>
+            <span class="spinner" aria-hidden="true"></span>
+            <span data-save-label>Criar deck</span>
+          </button>
+        </footer>
+
+        <div class="modal-backdrop" data-arch-modal role="dialog" aria-modal="true" aria-label="Escolher arquétipo">
+          <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <h2 class="sheet-title">Escolher arquétipo</h2>
+              <button type="button" class="sheet-close" data-close-arch aria-label="Fechar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="search-wrap">
+              <span class="search-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input type="search" class="input search-input" placeholder="Buscar arquétipo..." data-arch-search />
+            </div>
+            <div class="sheet-list" data-arch-list></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ARCHETYPES = [
+      { id: 'charizard', badge: 'CH', name: 'Charizard ex', aliases: 'Pidgeot, Dusknoir' },
+      { id: 'dragapult', badge: 'DR', name: 'Dragapult ex', aliases: 'Dusknoir, Pidgeot' },
+      { id: 'gardevoir', badge: 'GD', name: 'Gardevoir ex', aliases: 'Drifloon, Munkidori' },
+      { id: 'gholdengo', badge: 'GH', name: 'Gholdengo ex', aliases: 'Palkia, Togekiss' },
+      { id: 'raging-bolt', badge: 'RB', name: 'Raging Bolt ex', aliases: 'Ogerpon, Sada' },
+      { id: 'terapagos', badge: 'TP', name: 'Terapagos ex', aliases: 'Klawf, Noctowl' },
+      { id: 'outro', badge: 'OT', name: 'Outro', aliases: 'Deck fora do catálogo' }
+    ];
+
+    const SAMPLE_LIST = `Pokémon: 19
+4 Dreepy TWM 128
+4 Drakloak TWM 129
+3 Dragapult ex TWM 130
+2 Duskull PRE 35
+1 Dusclops PRE 36
+1 Dusknoir PRE 37
+2 Budew PRE 4
+1 Fezandipiti ex SFA 38
+1 Bloodmoon Ursaluna ex TWM 141
+
+Trainer: 34
+4 Iono PAF 80
+4 Arven OBF 186
+3 Crispin SCR 133
+2 Boss's Orders PAL 172
+
+Energy: 7
+4 Basic Fire Energy
+3 Basic Psychic Energy`;
+
+    function renderArchetypeDisplay(phone, arch) {
+      const display = phone.querySelector('[data-arch-display]');
+      if (!arch) {
+        display.innerHTML = `<span class="select-trigger__placeholder">Escolher arquétipo</span>`;
+      } else {
+        display.innerHTML = `
+          <span class="mini-arch-badge">${arch.badge}</span>
+          <span class="select-trigger__text">${arch.name}</span>
+        `;
+      }
+      phone.dataset.selectedArch = arch ? arch.id : '';
+    }
+
+    function renderArchetypeList(phone, filter = '') {
+      const list = phone.querySelector('[data-arch-list]');
+      const selectedId = phone.dataset.selectedArch || '';
+      const q = filter.trim().toLowerCase();
+
+      const filtered = ARCHETYPES.filter((a) =>
+        !q || a.name.toLowerCase().includes(q) || a.aliases.toLowerCase().includes(q)
+      );
+
+      list.innerHTML = filtered.map((a) => `
+        <button type="button" class="arch-option ${a.id === selectedId ? 'is-selected' : ''}" data-pick-arch="${a.id}">
+          <div class="arch-option__left">
+            <span class="mini-arch-badge">${a.badge}</span>
+            <div>
+              <div class="arch-option__name">${a.name}</div>
+              <div class="arch-option__aliases">${a.aliases}</div>
+            </div>
+          </div>
+          <span class="arch-option__check">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
+      `).join('');
+
+      list.querySelectorAll('[data-pick-arch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const arch = ARCHETYPES.find((a) => a.id === btn.dataset.pickArch);
+          renderArchetypeDisplay(phone, arch);
+          phone.querySelector('[data-field="archetype"]').classList.remove('has-error');
+          phone.querySelector('[data-arch-trigger]').classList.remove('is-error');
+          phone.querySelector('[data-arch-modal]').classList.remove('is-open');
+        });
+      });
+    }
+
+    const stateButtons = document.querySelectorAll('.state-btn');
+    const mockups = document.querySelectorAll('[data-mockup]');
+
+    function applyState(state) {
+      stateButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.state === state));
+
+      mockups.forEach((phone) => {
+        const titleEl = phone.querySelector('[data-page-title]');
+        const saveBtn = phone.querySelector('[data-save-btn]');
+        const saveLabel = phone.querySelector('[data-save-label]');
+        const nameField = phone.querySelector('[data-field="name"]');
+        const archField = phone.querySelector('[data-field="archetype"]');
+        const nameInput = phone.querySelector('[data-name-input]');
+        const archTrigger = phone.querySelector('[data-arch-trigger]');
+        const listInput = phone.querySelector('[data-list-input]');
+        const counter = phone.querySelector('[data-name-counter]');
+
+        nameField.classList.remove('has-error');
+        archField.classList.remove('has-error');
+        nameInput.classList.remove('is-error');
+        archTrigger.classList.remove('is-error');
+        saveBtn.classList.remove('is-loading');
+        saveBtn.disabled = false;
+        phone.querySelector('[data-arch-modal]').classList.remove('is-open');
+
+        if (state === 'create') {
+          titleEl.textContent = 'Novo deck';
+          saveLabel.textContent = 'Criar deck';
+          nameInput.value = '';
+          counter.textContent = '0/40';
+          renderArchetypeDisplay(phone, null);
+          listInput.value = '';
+        } else if (state === 'edit') {
+          titleEl.textContent = 'Editar deck';
+          saveLabel.textContent = 'Salvar alterações';
+          nameInput.value = 'Dragapult Dusknoir';
+          counter.textContent = '19/40';
+          renderArchetypeDisplay(phone, ARCHETYPES[1]);
+          listInput.value = SAMPLE_LIST;
+        } else if (state === 'errors') {
+          titleEl.textContent = 'Novo deck';
+          saveLabel.textContent = 'Criar deck';
+          nameInput.value = '';
+          counter.textContent = '0/40';
+          renderArchetypeDisplay(phone, null);
+          listInput.value = '';
+          nameField.classList.add('has-error');
+          archField.classList.add('has-error');
+          nameInput.classList.add('is-error');
+          archTrigger.classList.add('is-error');
+        } else if (state === 'saving') {
+          titleEl.textContent = 'Novo deck';
+          saveLabel.textContent = 'Salvando…';
+          nameInput.value = 'Dragapult Dusknoir';
+          counter.textContent = '19/40';
+          renderArchetypeDisplay(phone, ARCHETYPES[1]);
+          listInput.value = SAMPLE_LIST;
+          saveBtn.classList.add('is-loading');
+          saveBtn.disabled = true;
+        }
+      });
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyState(btn.dataset.state));
+    });
+
+    mockups.forEach((phone) => {
+      const nameInput = phone.querySelector('[data-name-input]');
+      const counter = phone.querySelector('[data-name-counter]');
+      const listInput = phone.querySelector('[data-list-input]');
+      const pasteBtn = phone.querySelector('[data-paste-btn]');
+      const pasteLabel = phone.querySelector('[data-paste-label]');
+      const archModal = phone.querySelector('[data-arch-modal]');
+      const archSearch = phone.querySelector('[data-arch-search]');
+
+      nameInput.addEventListener('input', () => {
+        counter.textContent = `${nameInput.value.length}/40`;
+        if (nameInput.value.trim().length > 0) {
+          phone.querySelector('[data-field="name"]').classList.remove('has-error');
+          nameInput.classList.remove('is-error');
+        }
+      });
+
+      pasteBtn.addEventListener('click', async () => {
+        let text = '';
+        try {
+          if (navigator.clipboard?.readText) text = await navigator.clipboard.readText();
+        } catch {}
+        listInput.value = text || SAMPLE_LIST;
+        pasteLabel.textContent = 'Colado!';
+        setTimeout(() => { pasteLabel.textContent = 'Colar'; }, 1400);
+      });
+
+      phone.querySelector('[data-arch-trigger]').addEventListener('click', () => {
+        archSearch.value = '';
+        renderArchetypeList(phone, '');
+        archModal.classList.add('is-open');
+      });
+
+      phone.querySelector('[data-close-arch]').addEventListener('click', () => {
+        archModal.classList.remove('is-open');
+      });
+
+      archModal.addEventListener('click', (e) => {
+        if (e.target === archModal) archModal.classList.remove('is-open');
+      });
+
+      archSearch.addEventListener('input', (e) => {
+        renderArchetypeList(phone, e.target.value);
+      });
+    });
+
+    applyState('create');
+  </script>
+</body>
+</html>
