@@ -18,7 +18,7 @@ O MVP é um diário de partidas para jogadores competitivos de Pokémon TCG: reg
 - Só o núcleo: conta, decks, partidas e estatísticas. Nada de dados de cartas, imagens ou construtor de deck.
 - App online: toda leitura e escrita passa pela API. Rede ruim é tratada com novas tentativas automáticas, não com banco local.
 - Estatísticas sempre mostram o n (partidas ou jogos, conforme a contagem). Sem n, a porcentagem engana.
-- Sem testes automatizados na fase 1; entram na fase 2.
+- Na fase 1, só testes unitários da API (serviços com Prisma falso, sem banco), com Jest. Os demais testes entram na fase 2.
 - Nome e ícone do app sem "Pokémon", sem logos e sem imagens oficiais. Aviso de não afiliação na tela Sobre e na loja.
 
 **Glossário**
@@ -613,7 +613,7 @@ Tudo abaixo foi cortado de propósito para caber em 10 dias. A fase 2 fortalece 
 | Fase | Item | Valor | Custo | Observação |
 | --- | --- | --- | --- | --- |
 | 2 | Testes unitários das regras em `contracts` (série, validação) | Alto | Baixo | Vitest; primeiro alvo |
-| 2 | Testes de integração da API com Postgres de teste | Alto | Médio | Vitest + `fastify.inject` + Docker |
+| 2 | Testes de integração da API com Postgres de teste | Alto | Médio | Jest + `fastify.inject` + Docker |
 | 2 | Testes de componentes e E2E no app | Médio | Médio | React Native Testing Library + Maestro |
 | 2 | CI com testes + build do AAB + envio automático | Médio | Médio | GitHub Actions + Fastlane `supply` |
 | 2 | Monitoramento de erros | Médio | Baixo | Sentry no app e na API |
@@ -655,4 +655,4 @@ Dez dias úteis: quatro de API, cinco de app e um de publicação. É um ponto d
 
 **Ordem de cortes se atrasar:** (1) notas da partida, (2) filtro de período nas estatísticas, (3) edição de partida (fica só a exclusão), (4) arquivar deck.
 
-**Folga sem testes.** Sem testes na fase 1, o dia 4 tende a sobrar meio período. Use para escrever as regras de série com cuidado e testar à mão os casos de MD3 (2-0, 2-1, 0-0 e 1-1 com tempo esgotado (empate), 1-0 com tempo esgotado (vitória), MD1 com tempo esgotado sem jogo (empate)), além dos de registro jogo a jogo (jogo depois do fim, jogo empatado, alterar jogo que não é o último, trocar MD3 com 2 jogos para MD1, excluir jogo com tempo esgotado).
+**Folga sem testes.** Sem testes na fase 1, o dia 4 tende a sobrar meio período. Use para escrever as regras de série com cuidado e testar à mão os casos de MD3 (2-0, 2-1, 0-0 e 1-1 com tempo esgotado (empate), 1-0 com tempo esgotado (vitória), MD1 com tempo esgotado sem jogo (empate)), além dos de registro jogo a jogo (jogo depois do fim, jogo empatado, alterar jogo que não é o último, trocar MD3 com 2 jogos para MD1, excluir jogo com tempo esgotado). Esses casos também estão nos testes unitários da API (`apps/api/src/modules/matches/service.test.ts`).

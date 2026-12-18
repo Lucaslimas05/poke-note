@@ -42,11 +42,31 @@ pnpm db:up                              # Postgres no Docker (porta 5433)
 pnpm --filter @pokenote/api db:migrate  # cria as tabelas
 pnpm --filter @pokenote/api db:seed     # carrega os arquétipos
 pnpm dev:api                            # API em http://localhost:3333
+pnpm test                               # testes unitários da API (Jest)
 
 pnpm app:android                        # compila e instala o app (development build)
 ```
 
 Mais detalhes em [apps/mobile/README.md](apps/mobile/README.md) e nas rotas da API em [docs/api-rotas.md](docs/api-rotas.md).
+
+## Testes
+
+A API tem testes unitários com Jest. Eles testam a lógica de cada módulo sem banco de dados: o Prisma é trocado por uma versão falsa, então rodam em menos de um segundo e não precisam do Docker.
+
+```bash
+pnpm test                                # na raiz: roda os testes de todos os pacotes
+pnpm --filter @pokenote/api test:watch   # roda de novo a cada arquivo salvo
+```
+
+O que está coberto:
+
+- **Partidas:** resultado da série em MD1 e MD3, tempo esgotado, jogo depois do fim da partida, só o último jogo pode ser alterado ou excluído.
+- **Decks:** resumo de vitórias, derrotas e empates, e qual deck fica ativo ao criar, arquivar, ativar ou excluir.
+- **Conta:** senha gravada só como hash, mesmo erro para e-mail inexistente e senha errada, exclusão da conta.
+- **Isolamento:** consultas sempre filtradas pelo usuário logado.
+- **Paginação** das listagens.
+
+Os arquivos `*.test.ts` ficam ao lado do código que testam, em `apps/api/src`. O app e o pacote `contracts` ainda não têm testes, e os testes de integração da API com um Postgres de teste estão previstos para a próxima fase.
 
 ## Segurança
 
@@ -59,8 +79,6 @@ Como o app guarda conta e histórico de partidas, a API foi feita com estes cuid
 - **Dados isolados:** toda consulta é filtrada pelo usuário logado, então ninguém lê ou altera decks e partidas de outra pessoa.
 - **Entrada validada:** body, query e respostas passam pelos schemas Zod de `packages/contracts`.
 - **Configuração:** variáveis de ambiente validadas ao subir a API (a `JWT_SECRET` exige pelo menos 32 caracteres). Arquivos `.env` ficam fora do git.
-
-Ainda falta limitar a quantidade de tentativas de login (rate limit), previsto antes da publicação.
 
 Encontrou uma vulnerabilidade? Reporte de forma privada pela aba **Security** do repositório, em vez de abrir uma issue pública.
 

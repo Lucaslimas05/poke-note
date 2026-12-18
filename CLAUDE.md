@@ -22,6 +22,7 @@ pnpm db:up        # Postgres no Docker, porta 5433 no host
 pnpm db:down
 pnpm dev:api      # API em modo watch na porta 3333
 pnpm typecheck    # tsc em todos os pacotes
+pnpm test         # testes unitários (hoje só na API)
 pnpm lint
 pnpm format       # prettier --write
 ```
@@ -33,8 +34,8 @@ pnpm format       # prettier --write
 - ESLint: a raiz usa o 10 e ignora `apps/mobile`; o app tem config próprio (`eslint-config-expo`) e ESLint 9, porque o `eslint-plugin-react` que vem nele quebra no 10. O `pnpm lint` roda os dois. Não subir o app para o 10 sem checar.
 - Configurações do pnpm ficam em `pnpm-workspace.yaml`, não em `.npmrc` (o pnpm 11 ignora o `.npmrc` para isso). O `esbuild` tem override para uma versão única.
 - Prettier: aspas simples, ponto e vírgula, `trailingComma: all`, 100 colunas.
-- Sem testes automatizados na fase 1 (entram na fase 2, com Vitest).
+- Testes: unitários na API com Jest (`pnpm test`), detalhes em `apps/api/CLAUDE.md`. No app e em `contracts` ainda não há testes.
 - Nada de "Pokémon", logos ou imagens oficiais no nome, no ícone ou nos assets do app.
 - Não citar os códigos do documento do MVP (RF01, RN13, T05...) no código, em comentários nem em mensagens de commit: quem lê o código não sabe o que eles significam sem abrir o documento. Os documentos de `docs/` são públicos, como o resto do repositório. Escrever a regra em palavras ("calculado pela API, nunca enviado pelo app"), não o código dela.
 - Rotas da API documentadas em `docs/api-rotas.md`: criou, alterou ou removeu uma rota, atualiza o doc na mesma mudança (regras em `apps/api/CLAUDE.md`).
-- Antes de concluir uma mudança: `pnpm typecheck && pnpm lint`.
+- Antes de concluir uma mudança: `pnpm typecheck && pnpm lint && pnpm test`.

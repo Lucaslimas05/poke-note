@@ -14,6 +14,9 @@ src/
 ├─ lib/
 │  ├─ errors.ts          AppError + códigos de erro
 │  └─ pagination.ts      paginate(): helper único das listagens (page, limit, inc_total)
+├─ test/
+│  ├─ prisma-mock.ts     createPrismaMock(): Prisma falso para os testes dos serviços
+│  └─ fixtures.ts        makeUser, makeDeck, makeMatch...: dados fictícios
 ├─ plugins/
 │  ├─ prisma.ts          decora app.prisma; SELECT 1 no boot
 │  ├─ auth.ts            JWT: app.authenticate (preHandler), app.issueToken, request.currentUser
@@ -30,6 +33,8 @@ pnpm start          # node dist/server.js
 pnpm db:generate    # regenera o Prisma Client (também roda no postinstall)
 pnpm db:migrate     # prisma migrate dev
 pnpm db:studio
+pnpm test           # testes unitários (Jest)
+pnpm test:watch
 ```
 
 `.env` local (fora do git); modelo em `.env.example`. O Postgres do Docker está em `localhost:5433`.
@@ -45,8 +50,9 @@ pnpm db:studio
 - **Módulos:** cada módulo exporta um plugin Fastify (`FastifyPluginAsyncZod`) em `routes.ts`, registrado em `app.ts` com prefixo; a lógica e o acesso ao Prisma ficam em `service.ts`. Padrão detalhado e templates na skill `api-module` (`.claude/skills/api-module/`): usar ao criar ou alterar módulos e rotas.
 - **Variáveis de ambiente:** nova variável entra em `env.ts` (schema Zod) e em `.env.example`. Não usar `process.env` direto fora de `env.ts`.
 - **Resultado da série:** sempre calculado na API com `computeSeriesResult` de `contracts` e gravado em `Match.result`; nunca aceito do cliente.
-- **Skills x projeto:** as skills em `.claude/skills/` (`fastify-best-practices`, `prisma-client-api`) servem de referência de framework, mas as escolhas deste projeto prevalecem: Zod via `fastify-type-provider-zod` (não TypeBox), Zod em `env.ts` (não `env-schema`), Prisma (não `@fastify/postgres`), Vitest na fase 2 (não `node:test`), `tsx` em dev e `tsup` no build (não `--experimental-strip-types`).
+- **Skills x projeto:** as skills em `.claude/skills/` (`fastify-best-practices`, `prisma-client-api`) servem de referência de framework, mas as escolhas deste projeto prevalecem: Zod via `fastify-type-provider-zod` (não TypeBox), Zod em `env.ts` (não `env-schema`), Prisma (não `@fastify/postgres`), Jest nos testes (não `node:test` nem Vitest), `tsx` em dev e `tsup` no build (não `--experimental-strip-types`).
 - **Agregados:** totais como V-D-E e mais enfrentados vêm de um `groupBy` numa consulta só para todos os itens. Nunca uma consulta por item nem `include` de partidas só para contar.
 - **Listagens:** toda rota de listagem usa `PageQuery` (`page`, `limit`, `inc_total`) e `pageOf(Item)` de `contracts`, e o helper `paginate(query, { findMany, count })` de `lib/pagination.ts`. O `findMany` recebe `...args` e ordena com desempate por `id`; o `count` usa o mesmo `where` e só roda com `inc_total=true`. Para montar DTOs, mapear `items` depois: `{ ...page, items: page.items.map(toDto) }`. Não paginar à mão nem fazer `count` fora do helper.
 - **Documentação das rotas:** [docs/api-rotas.md](../../docs/api-rotas.md) é a referência das rotas para o front. Toda rota criada, alterada ou removida atualiza esse arquivo na mesma mudança: linha no sumário e seção no módulo com auth, schemas de `contracts`, tabela de campos, exemplo de requisição, exemplo de resposta e erros possíveis. Exemplos com dados fictícios, nunca dados reais.
 - **Auth:** JWT de 7 dias com `sub` e `tv` (tokenVersion); renovação deslizante pelo header `x-renewed-token` (já exposto no CORS). Sem endpoint de refresh.
+- **Testes unitários:** Jest em modo ESM (`--experimental-vm-modules`, porque o Prisma Client gerado usa `import.meta`) com `@swc/jest`, que só remove os tipos. Arquivo `*.test.ts` ao lado do testado; `jest`, `describe` e `expect` vêm de `@jest/globals`. Os serviços recebem o `PrismaClient` por parâmetro: o teste passa o `createPrismaMock()` de `src/test/`, sem banco, configura os retornos com `mockResolvedValue` e confere as chamadas (filtro por `userId` e `deletedAt`, dados gravados, `Match.result` calculado). Regra de negócio nova ou alterada num serviço ganha teste na mesma mudança.

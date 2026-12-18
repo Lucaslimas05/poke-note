@@ -11,6 +11,7 @@
     "dev:app": "pnpm --filter @pokenote/mobile start",
     "lint": "eslint . && pnpm --filter @pokenote/mobile lint",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d",
