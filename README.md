@@ -48,6 +48,22 @@ pnpm app:android                        # compila e instala o app (development b
 
 Mais detalhes em [apps/mobile/README.md](apps/mobile/README.md) e nas rotas da API em [docs/api-rotas.md](docs/api-rotas.md).
 
+## Segurança
+
+Como o app guarda conta e histórico de partidas, a API foi feita com estes cuidados:
+
+- **Senhas:** guardadas só como hash Argon2, nunca em texto puro.
+- **Login:** a mesma mensagem e o mesmo tempo de resposta para e-mail inexistente e senha errada, para não revelar quem tem conta.
+- **Sessão:** token JWT com validade de 7 dias, renovado enquanto o app é usado. No aparelho, fica no armazenamento seguro do sistema (`expo-secure-store`).
+- **Encerrar sessões:** cada usuário tem uma versão de token. Ao excluir a conta, ela muda e todos os tokens antigos deixam de valer na hora.
+- **Dados isolados:** toda consulta é filtrada pelo usuário logado, então ninguém lê ou altera decks e partidas de outra pessoa.
+- **Entrada validada:** body, query e respostas passam pelos schemas Zod de `packages/contracts`.
+- **Configuração:** variáveis de ambiente validadas ao subir a API (a `JWT_SECRET` exige pelo menos 32 caracteres). Arquivos `.env` ficam fora do git.
+
+Ainda falta limitar a quantidade de tentativas de login (rate limit), previsto antes da publicação.
+
+Encontrou uma vulnerabilidade? Reporte de forma privada pela aba **Security** do repositório, em vez de abrir uma issue pública.
+
 ## Aviso
 
 Projeto independente de fãs, sem afiliação com The Pokémon Company, Nintendo, Creatures ou Game Freak.
