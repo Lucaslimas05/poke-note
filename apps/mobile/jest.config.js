@@ -13,6 +13,13 @@ const [babelJest, babelOptions] = expoPreset.transform[jsTransform];
 // do app. Fixar a pasta do app deixa os testes iguais de qualquer lugar.
 const babelTransform = [babelJest, { ...babelOptions, root: __dirname, babelrcRoots: __dirname }];
 
+// Variáveis lidas ao carregar os módulos, antes de qualquer arquivo de setup: por isso ficam aqui.
+// A URL da API é exigida por `constants/env`; o MSW responde nela.
+process.env.EXPO_PUBLIC_API_URL = 'http://api.test';
+// Sem isto o Expo troca o `fetch` global pelo dele, que depende do código nativo e não roda no
+// Jest. Com o `fetch` do Node, o MSW intercepta as requisições.
+process.env.EXPO_PUBLIC_USE_RN_FETCH = '1';
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
@@ -31,9 +38,11 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   roots: ['<rootDir>/src'],
+  // Estrutura dos testes (API falsa com MSW, mocks, render) em src/test.
+  setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
   testMatch: ['**/*.test.tsx', '**/*.test.ts'],
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.pnpm|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|lucide-react-native|nativewind|react-native-css))',
+    'node_modules/(?!(?:.pnpm|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|lucide-react-native|nativewind|react-native-css|msw|@msw/.*|@mswjs/.*|@open-draft/.*|cookie|headers-polyfill|rettime|tough-cookie|tldts.*|until-async|strict-event-emitter))',
   ],
   clearMocks: true,
 };

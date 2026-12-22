@@ -13,6 +13,9 @@
 - Na v14, `render`, `fireEvent` e `userEvent` são assíncronos: sempre `await` e teste `async`.
 - Buscar como o usuário enxerga: `getByRole` com `name`, depois `getByLabelText` e `getByText`; `testID` só em último caso. Interações com `userEvent.setup()`, não `fireEvent`.
 - Matchers da própria biblioteca (`toBeOnTheScreen`, `toBeDisabled`, `toBeBusy`...), sem `@testing-library/jest-native`.
+- Testes de integração das telas (`LoginScreen.test.tsx` ao lado da tela) usam a API falsa do MSW, nunca mock de `fetch` ou dos hooks de `src/api/`. A estrutura fica em `src/test/`: `server.ts` (servidor do MSW, ligado em `setup.ts` para todos os testes), `handlers.ts` (caminho feliz de cada rota), `mocks/<tela>.ts` (dados e respostas de erro de cada tela, usados com `server.use(...)`) e `render.tsx` (`renderWithProviders`, com QueryClient novo por teste e safe area). Requisição sem handler falha o teste.
+- O `jest.config.js` liga `EXPO_PUBLIC_USE_RN_FETCH` para o Expo não trocar o `fetch` do Node, que é o que o MSW intercepta. O MSW 3 só vem em ESM: ele e as dependências dele estão no `transformIgnorePatterns`.
+- O roteador é mockado no próprio teste (`jest.mock('expo-router', ...)`), conferindo para onde a tela navega.
 - Guia da biblioteca para agentes: `node_modules/@testing-library/react-native/docs/guides/llm-guidelines.md`.
 
 ## Tema e estilos

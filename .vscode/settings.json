@@ -1,0 +1,4 @@
+{
+  "jestrunner.configPath": "jest.config.js",
+  "jestrunner.useNearestConfig": true
+}
