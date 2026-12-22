@@ -1,7 +1,7 @@
 import { CircleAlert } from 'lucide-react-native';
 import { View } from 'react-native';
 
-import { ThemedText } from '@/components/ThemedText';
+import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
 /** Erro geral de um formulário, acima do botão de envio. */

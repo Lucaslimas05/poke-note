@@ -7,12 +7,12 @@ import { Pressable, View } from 'react-native';
 
 import { useRegister } from '@/api/auth';
 import { ApiError, getErrorMessage } from '@/api/errors';
-import { Button } from '@/components/Button';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { FormScreen } from '@/components/FormScreen';
-import { FormTextField } from '@/components/FormTextField';
-import { LinkPrompt } from '@/components/LinkPrompt';
-import { ThemedText } from '@/components/ThemedText';
+import { Button } from '@/components/Button/Button';
+import { ErrorBanner } from '@/components/ErrorBanner/ErrorBanner';
+import { FormScreen } from '@/components/FormScreen/FormScreen';
+import { FormTextField } from '@/components/FormTextField/FormTextField';
+import { LinkPrompt } from '@/components/LinkPrompt/LinkPrompt';
+import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
 import { PrivacyNote } from './PrivacyNote';

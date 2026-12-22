@@ -6,13 +6,13 @@ import { View } from 'react-native';
 
 import { useLogin } from '@/api/auth';
 import { getErrorMessage } from '@/api/errors';
-import { BrandIcon } from '@/components/BrandIcon';
-import { Button } from '@/components/Button';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { FormScreen } from '@/components/FormScreen';
-import { FormTextField } from '@/components/FormTextField';
-import { LinkPrompt } from '@/components/LinkPrompt';
-import { ThemedText } from '@/components/ThemedText';
+import { BrandIcon } from '@/components/BrandIcon/BrandIcon';
+import { Button } from '@/components/Button/Button';
+import { ErrorBanner } from '@/components/ErrorBanner/ErrorBanner';
+import { FormScreen } from '@/components/FormScreen/FormScreen';
+import { FormTextField } from '@/components/FormTextField/FormTextField';
+import { LinkPrompt } from '@/components/LinkPrompt/LinkPrompt';
+import { ThemedText } from '@/components/ThemedText/ThemedText';
 
 export function LoginScreen() {
   const router = useRouter();

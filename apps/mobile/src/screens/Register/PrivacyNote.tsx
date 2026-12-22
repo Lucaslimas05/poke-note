@@ -1,6 +1,6 @@
 import { Linking } from 'react-native';
 
-import { ThemedText } from '@/components/ThemedText';
+import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { PRIVACY_POLICY_URL } from '@/constants/env';
 
 /** Some enquanto a política não tem URL: não dá para pedir concordância com o que não se pode ler. */

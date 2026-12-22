@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { ThemedText } from '@/components/ThemedText';
+import { ThemedText } from '@/components/ThemedText/ThemedText';
 
 type LinkPromptProps = { text: string; action: string; onPress: () => void };
 

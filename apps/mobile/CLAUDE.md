@@ -2,9 +2,18 @@
 
 ## Nomes de arquivos
 
-- Componentes em PascalCase, com o mesmo nome do componente exportado: `src/components/ThemedText.tsx`.
+- Componentes em PascalCase, cada um na sua pasta, com o mesmo nome do componente exportado: `src/components/ThemedText/ThemedText.tsx`, importado como `@/components/ThemedText/ThemedText`. O teste fica ao lado: `ThemedText.test.tsx`.
+- `src/components/` só tem componentes reutilizados pelas telas. O que é montado uma vez só na raiz do app (providers como o `AppThemeProvider`) fica em `src/global/<Nome>/<Nome>.tsx`, com a mesma regra de pasta.
 - Rotas em `src/app/`: uma pasta por rota, em kebab-case, com a tela no `index.tsx` (`delete-account/index.tsx`, não `delete-account.tsx`). Vale também para rota dinâmica: `matches/[id]/index.tsx`. Os `_layout.tsx` mantêm o nome exigido pelo Expo Router.
 - Hooks em camelCase, com o mesmo nome do hook exportado: `src/hooks/useTheme.ts`.
+
+## Testes
+
+- Jest com o preset `jest-expo` e React Native Testing Library v14 (`pnpm test` ou `pnpm test:watch` dentro de `apps/mobile`). Config em `jest.config.js`.
+- Na v14, `render`, `fireEvent` e `userEvent` são assíncronos: sempre `await` e teste `async`.
+- Buscar como o usuário enxerga: `getByRole` com `name`, depois `getByLabelText` e `getByText`; `testID` só em último caso. Interações com `userEvent.setup()`, não `fireEvent`.
+- Matchers da própria biblioteca (`toBeOnTheScreen`, `toBeDisabled`, `toBeBusy`...), sem `@testing-library/jest-native`.
+- Guia da biblioteca para agentes: `node_modules/@testing-library/react-native/docs/guides/llm-guidelines.md`.
 
 ## Tema e estilos
 

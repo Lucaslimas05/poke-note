@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable } from 'react-native';
 
-import { ThemedText } from '@/components/ThemedText';
+import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
 const variants = {

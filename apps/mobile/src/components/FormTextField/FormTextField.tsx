@@ -5,7 +5,7 @@ import {
   type FieldValues,
 } from 'react-hook-form';
 
-import { TextField, type TextFieldProps } from '@/components/TextField';
+import { TextField, type TextFieldProps } from '@/components/TextField/TextField';
 
 type FormTextFieldProps<Values extends FieldValues, Output> = Omit<
   TextFieldProps,

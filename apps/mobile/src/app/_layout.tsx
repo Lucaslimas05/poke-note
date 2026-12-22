@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { Appearance, Platform } from 'react-native';
 
 import { queryClient } from '@/api/queryClient';
-import { AppThemeProvider } from '@/components/AppThemeProvider';
+import { AppThemeProvider } from '@/global/theme/AppThemeProvider';
 import { restoreSession, useSessionStatus } from '@/store/session';
 
 SplashScreen.preventAutoHideAsync();

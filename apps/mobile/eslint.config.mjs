@@ -17,5 +17,10 @@ export default defineConfig([
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
+  {
+    // Config do Jest roda no Node (CommonJS).
+    files: ['jest.config.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+  },
   prettier,
 ]);

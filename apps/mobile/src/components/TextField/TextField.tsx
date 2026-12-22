@@ -2,7 +2,7 @@ import { Eye, EyeOff } from 'lucide-react-native';
 import { useState, type ComponentProps } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
-import { ThemedText } from '@/components/ThemedText';
+import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
 export type TextFieldProps = Omit<TextInputProps, 'secureTextEntry' | 'className'> & {
