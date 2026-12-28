@@ -85,7 +85,7 @@ Um repositório com três pacotes: a API em Node, o app em Expo e um pacote de c
 - **Validação na API:** `fastify-type-provider-zod`, usando os schemas de `contracts` em `body`, `querystring` e `response`. Sem Swagger.
 - **Autenticação:** JWT único com validade de 7 dias e renovação deslizante; revogação por tokenVersion no usuário (ver RN03). Refresh token com rotação fica para a fase 2: o dado é de baixo risco e isso corta quase um dia de trabalho. Senha com argon2.
 - **Token no app:** `expo-secure-store` para guardar o JWT criptografado pelo Android Keystore.
-- **Variáveis do app:** `EXPO_PUBLIC_*` em `apps/mobile/.env`, lidas via `process.env` (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`, `EXPO_PUBLIC_CONTACT_EMAIL`). Só valores públicos: vão embutidos no bundle.
+- **Variáveis do app:** `EXPO_PUBLIC_*` em `apps/mobile/.env`, lidas via `process.env` (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_CONTACT_EMAIL`). Só valores públicos: vão embutidos no bundle.
 - **Arquivos de rota finos:** cada arquivo em `src/app/` só lê os parâmetros e renderiza a tela de `src/screens/`, onde fica a lógica.
 - **Proteção por sessão:** o layout raiz usa `Stack.Protected` com a sessão como `guard`: sem token só existe o grupo `(auth)`, com token só existe o `(app)`. Nenhuma tela redireciona à mão; login, logout e 401 só mudam a sessão.
 - **Rede ruim:** TanStack Query com `retry` nas consultas e nas mutações de registro de partida, e atualização otimista na lista de partidas.
@@ -488,7 +488,8 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 ### T02 · Cadastro
 
 - **Objetivo:** criar conta.
-- **Layout:** título "Criar conta"; campos Nome de exibição, E-mail, Senha (com dica "mínimo 8 caracteres"); texto pequeno com link para a política de privacidade (só aparece com a URL configurada); botão "Criar conta"; link "Já tenho conta".
+- **Layout:** título "Criar conta"; campos Nome de exibição, E-mail, Senha (com dica "mínimo 8 caracteres") e Confirmar senha; caixa "Li e aceito a política de privacidade", desmarcada, com link que abre a política em um modal; botão "Criar conta"; link "Já tenho conta".
+- **Regras:** as duas senhas precisam ser iguais e o aceite é obrigatório. As duas validações são do app: a API não recebe a senha repetida nem o aceite.
 - **Estados:** validação em tempo real após sair do campo; erro "Este e-mail já está em uso" no campo E-mail.
 - **Ações:** Criar conta → entra logado em T03 (estado vazio com convite para criar o primeiro deck).
 

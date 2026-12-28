@@ -8,8 +8,5 @@ if (!apiUrl) {
 
 export const API_URL = apiUrl.replace(/\/+$/, '');
 
-/** Vazia enquanto a política não estiver publicada. */
-export const PRIVACY_POLICY_URL = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || null;
-
 /** Vazio enquanto não houver um e-mail público de contato. */
 export const CONTACT_EMAIL = process.env.EXPO_PUBLIC_CONTACT_EMAIL || null;

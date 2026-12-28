@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { RegisterInput } from '@pokenote/contracts';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
-import { useForm } from 'react-hook-form';
+import { useEffect } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { Pressable, View } from 'react-native';
 
 import { useRegister } from '@/api/auth';
@@ -15,7 +15,8 @@ import { LinkPrompt } from '@/components/LinkPrompt/LinkPrompt';
 import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
-import { PrivacyNote } from './PrivacyNote';
+import { PrivacyConsent } from './PrivacyConsent';
+import { registerFormSchema } from './registerForm';
 
 const isEmailTaken = (error: unknown) => error instanceof ApiError && error.code === 'EMAIL_TAKEN';
 
@@ -23,23 +24,38 @@ export function RegisterScreen() {
   const router = useRouter();
   const theme = useTheme();
   const register = useRegister();
-  const { control, handleSubmit, setError, setFocus } = useForm({
-    resolver: zodResolver(RegisterInput),
-    defaultValues: { displayName: '', email: '', password: '' },
+  const { control, getValues, handleSubmit, setError, setFocus, trigger } = useForm({
+    resolver: zodResolver(registerFormSchema),
+    defaultValues: {
+      displayName: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+      acceptedPrivacy: false,
+    },
     // Valida ao sair do campo e, depois disso, a cada tecla.
     mode: 'onTouched',
   });
 
-  const submit = handleSubmit((input) => {
+  // Mudar a senha depois de repeti-la precisa refazer a comparação, que é erro do outro campo.
+  const password = useWatch({ control, name: 'password' });
+  useEffect(() => {
+    if (getValues('confirmPassword')) trigger('confirmPassword');
+  }, [password, getValues, trigger]);
+
+  const submit = handleSubmit(({ displayName, email, password }) => {
     // O "concluir" do teclado não passa pelo botão desabilitado.
     if (register.isPending) return;
-    register.mutate(input, {
-      onError: (error) => {
-        if (isEmailTaken(error)) {
-          setError('email', { message: 'Este e-mail já está em uso' }, { shouldFocus: true });
-        }
+    register.mutate(
+      { displayName, email, password },
+      {
+        onError: (error) => {
+          if (isEmailTaken(error)) {
+            setError('email', { message: 'Este e-mail já está em uso' }, { shouldFocus: true });
+          }
+        },
       },
-    });
+    );
   });
 
   const backToLogin = () => router.dismissTo('/login');
@@ -95,7 +111,19 @@ export function RegisterScreen() {
           name="password"
           label="Senha"
           placeholder="Crie uma senha"
-          hint="Mínimo de 8 caracteres"
+          password
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => setFocus('confirmPassword')}
+        />
+        <FormTextField
+          control={control}
+          name="confirmPassword"
+          label="Confirmar senha"
+          placeholder="Repita a senha"
           password
           autoCapitalize="none"
           autoCorrect={false}
@@ -103,7 +131,7 @@ export function RegisterScreen() {
           returnKeyType="done"
           onSubmitEditing={() => submit()}
         />
-        <PrivacyNote />
+        <PrivacyConsent control={control} />
         {register.error && !isEmailTaken(register.error) && (
           <ErrorBanner message={getErrorMessage(register.error)} />
         )}

@@ -11,13 +11,23 @@ import { server } from '@/test/server';
 import { RegisterScreen } from './RegisterScreen';
 
 const mockDismissTo = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ dismissTo: mockDismissTo }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ dismissTo: mockDismissTo, push: mockPush }),
+}));
 
-async function fillAndSubmit(input = registerInput) {
+async function fillAndSubmit({
+  confirmPassword = registerInput.password,
+  accept = true,
+  ...input
+}: Partial<typeof registerInput> & { confirmPassword?: string; accept?: boolean } = {}) {
+  const { displayName, email, password } = { ...registerInput, ...input };
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Nome de exibição'), input.displayName);
-  await user.type(screen.getByLabelText('E-mail'), input.email);
-  await user.type(screen.getByLabelText('Senha'), input.password);
+  await user.type(screen.getByLabelText('Nome de exibição'), displayName);
+  await user.type(screen.getByLabelText('E-mail'), email);
+  await user.type(screen.getByLabelText('Senha'), password);
+  await user.type(screen.getByLabelText('Confirmar senha'), confirmPassword);
+  if (accept) await user.press(screen.getByRole('checkbox'));
   await user.press(screen.getByRole('button', { name: 'Criar conta' }));
 }
 
@@ -51,6 +61,7 @@ describe('RegisterScreen', () => {
 
     expect(await screen.findByText('Mínimo de 2 caracteres')).toBeOnTheScreen();
     expect(screen.getByText('E-mail inválido')).toBeOnTheScreen();
+    expect(screen.getByText('Repita a senha')).toBeOnTheScreen();
     // O erro da senha toma o lugar da dica, que tem o mesmo texto.
     expect(screen.getByLabelText('Senha')).toHaveProp(
       'accessibilityHint',
@@ -58,6 +69,48 @@ describe('RegisterScreen', () => {
     );
     expect(onRequest).not.toHaveBeenCalled();
     expect(getToken()).toBeNull();
+  });
+
+  it('com senhas diferentes mostra o erro e não chama a API', async () => {
+    const onRequest = jest.fn();
+    server.events.on('request:start', onRequest);
+    await renderWithProviders(<RegisterScreen />);
+
+    // Sem o aceite: a comparação das senhas não pode esperar os outros campos ficarem válidos.
+    await fillAndSubmit({ confirmPassword: 'outra-senha', accept: false });
+
+    expect(await screen.findByText('As senhas não são iguais')).toBeOnTheScreen();
+    expect(onRequest).not.toHaveBeenCalled();
+  });
+
+  it('corrigir a primeira senha tira o erro da confirmação', async () => {
+    const user = userEvent.setup();
+    await renderWithProviders(<RegisterScreen />);
+    await user.type(screen.getByLabelText('Senha'), 'pikachu12');
+    await user.type(screen.getByLabelText('Confirmar senha'), 'pikachu123');
+    expect(await screen.findByText('As senhas não são iguais')).toBeOnTheScreen();
+
+    await user.type(screen.getByLabelText('Senha'), '3');
+
+    await waitFor(() =>
+      expect(screen.queryByText('As senhas não são iguais')).not.toBeOnTheScreen(),
+    );
+  });
+
+  it('sem aceitar a política mostra o erro e não chama a API', async () => {
+    const onRequest = jest.fn();
+    server.events.on('request:start', onRequest);
+    const user = userEvent.setup();
+    await renderWithProviders(<RegisterScreen />);
+
+    await fillAndSubmit({ accept: false });
+
+    const message = 'Aceite a política de privacidade para criar a conta';
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(onRequest).not.toHaveBeenCalled();
+
+    await user.press(screen.getByRole('checkbox'));
+    await waitFor(() => expect(screen.queryByText(message)).not.toBeOnTheScreen());
   });
 
   it('com e-mail já cadastrado mostra o erro no campo, sem o aviso geral', async () => {

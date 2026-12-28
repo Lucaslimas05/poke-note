@@ -48,7 +48,8 @@ O que já foi feito destas duas alterações (app em Expo com development build,
   ├─ _layout.tsx                    providers (TanStack Query, tema) e Stack raiz com as rotas protegidas
   ├─ (auth)/                        sem sessão
   │  ├─ login/index.tsx             T01
-  │  └─ register/index.tsx          T02
+  │  ├─ register/index.tsx          T02
+  │  └─ privacy-policy/index.tsx    política aberta no cadastro (modal)
   └─ (app)/                         com sessão
      ├─ _layout.tsx                 Stack: abas + modais
      ├─ (tabs)/

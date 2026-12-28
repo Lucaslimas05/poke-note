@@ -8,16 +8,17 @@ import { useTheme } from '@/hooks/useTheme';
 
 const leadingIcons = { back: ArrowLeft, close: X } as const;
 
-type ScrollScreenProps = PropsWithChildren<{
+export type ScrollScreenProps = PropsWithChildren<{
   title: string;
-  /** Botão à esquerda do título. Sem ele, a tela é a principal de uma aba. */
   leading?: { icon: keyof typeof leadingIcons; label: string; onPress: () => void };
 }>;
 
-/** Base das telas da área logada: cabeçalho fixo com o título e conteúdo que rola. */
+/** Base das telas que não são formulário: cabeçalho fixo com o título e conteúdo que rola. */
 export function ScrollScreen({ title, leading, children }: ScrollScreenProps) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  // Só os modais têm "fechar", e só eles vão até o fim da tela: nas abas, a barra ocupa essa borda.
+  const bottomInset = leading?.icon === 'close' ? insets.bottom : 0;
   const LeadingIcon = leading && leadingIcons[leading.icon];
 
   return (
@@ -43,7 +44,7 @@ export function ScrollScreen({ title, leading, children }: ScrollScreenProps) {
           </ThemedText>
         </View>
       )}
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomInset }}>
         <View className="flex-1 gap-xl px-lg pb-xl pt-xs">{children}</View>
       </ScrollView>
     </View>

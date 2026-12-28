@@ -1,7 +1,6 @@
-import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { ScrollScreen } from '@/components/ScrollScreen/ScrollScreen';
+import { ScrollScreen, type ScrollScreenProps } from '@/components/ScrollScreen/ScrollScreen';
 import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { REPOSITORY_URL } from '@/constants/app';
 import { CONTACT_EMAIL } from '@/constants/env';
@@ -31,18 +30,10 @@ const sections = [
   { title: 'Contato', body: contact },
 ];
 
-export function PrivacyPolicyScreen() {
-  const router = useRouter();
-
+/** Aberta pelo perfil e pelo cadastro: cada rota diz qual é o botão do cabeçalho e para onde volta. */
+export function PrivacyPolicyScreen({ leading }: Pick<ScrollScreenProps, 'leading'>) {
   return (
-    <ScrollScreen
-      title="Política de privacidade"
-      leading={{
-        icon: 'back',
-        label: 'Voltar para o perfil',
-        onPress: () => router.dismissTo('/profile'),
-      }}
-    >
+    <ScrollScreen title="Política de privacidade" leading={leading}>
       {sections.map(({ title, body }) => (
         <View key={title} className="gap-xs">
           <ThemedText variant="title-3" accessibilityRole="header">

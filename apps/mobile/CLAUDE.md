@@ -30,10 +30,10 @@
 
 ## Telas, sessão e API
 
-- Arquivo em `src/app/` só exporta a tela de `src/screens/<Nome>/<Nome>Screen.tsx`; a lógica fica na tela.
+- Arquivo em `src/app/` só exporta a tela de `src/screens/<Nome>/<Nome>Screen.tsx`; a lógica fica na tela. Exceção: tela usada por mais de uma rota recebe por props o que muda entre elas, e a rota as passa (ex.: `PrivacyPolicyScreen`).
 - Sessão em `src/store/session.ts`, única dona do token. O `_layout.tsx` raiz escolhe o grupo `(auth)` ou `(app)` por ela: para entrar ou sair, mudar a sessão (`signIn`/`signOut`), nunca navegar à mão.
 - Toda chamada passa por `apiRequest` (`src/api/client.ts`), que envia o token, grava o renovado, encerra a sessão no 401 e lança `ApiError`. As telas usam os hooks do TanStack Query em `src/api/`, nunca `fetch`.
-- Telas da área logada usam `<ScrollScreen>`; listas de opções, `<Section>` com `<ListRow>`; ação destrutiva pede `<ConfirmDialog>`.
+- Telas que não são formulário usam `<ScrollScreen>`; listas de opções, `<Section>` com `<ListRow>`; ação destrutiva pede `<ConfirmDialog>`.
 - Tema escolhido em `src/store/theme.ts`, salvo no aparelho. Os componentes leem o tema ativo por `useTheme()`, nunca do armazenamento.
 - Rota nova: rodar `npx expo customize tsconfig.json` (ou `expo start`) para atualizar os tipos de rota antes do `typecheck`.
 - Formulários: React Hook Form com `zodResolver` e o schema de `@pokenote/contracts`, campos com `<FormTextField>` e tela com `<FormScreen>`.
