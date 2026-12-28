@@ -27,6 +27,8 @@ const dark = {
   score: '#FFCC00',
   'tab-active': '#FFCC00',
   'danger-text': '#FF9EA2',
+  /** Texto sobre `result-loss` nos botões de ação destrutiva. */
+  'on-danger': '#0E1220',
 
   'result-win': '#2BC275',
   'result-win-bg': '#123326',
@@ -69,6 +71,7 @@ const light: ThemePalette = {
   score: '#1D3E6E',
   'tab-active': '#1D3E6E',
   'danger-text': '#C42B3A',
+  'on-danger': '#FFFFFF',
 
   'result-win': '#1F9D5C',
   'result-win-bg': '#DDF3E6',

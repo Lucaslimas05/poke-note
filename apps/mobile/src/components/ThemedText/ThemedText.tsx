@@ -24,6 +24,7 @@ const colors = {
   danger: 'text-danger-text',
   'on-primary': 'text-on-primary',
   'on-secondary': 'text-on-secondary',
+  'on-danger': 'text-on-danger',
   win: 'text-result-win-text',
   loss: 'text-result-loss-text',
   draw: 'text-result-draw-text',

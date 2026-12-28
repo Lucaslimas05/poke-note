@@ -65,7 +65,7 @@ Um repositório com três pacotes: a API em Node, o app em Expo e um pacote de c
 │        ├─ components/      componentes reutilizáveis
 │        ├─ constants/       paletas dos temas claro e escuro
 │        ├─ hooks/           hooks compartilhados
-│        ├─ store/           sessão e última configuração de partida
+│        ├─ store/           sessão, tema e última configuração de partida
 │        └─ global.css       tokens do guia de design como classes do NativeWind
 ├─ packages/
 │  └─ contracts/
@@ -85,7 +85,7 @@ Um repositório com três pacotes: a API em Node, o app em Expo e um pacote de c
 - **Validação na API:** `fastify-type-provider-zod`, usando os schemas de `contracts` em `body`, `querystring` e `response`. Sem Swagger.
 - **Autenticação:** JWT único com validade de 7 dias e renovação deslizante; revogação por tokenVersion no usuário (ver RN03). Refresh token com rotação fica para a fase 2: o dado é de baixo risco e isso corta quase um dia de trabalho. Senha com argon2.
 - **Token no app:** `expo-secure-store` para guardar o JWT criptografado pelo Android Keystore.
-- **Variáveis do app:** `EXPO_PUBLIC_*` em `apps/mobile/.env`, lidas via `process.env` (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`). Só valores públicos: vão embutidos no bundle.
+- **Variáveis do app:** `EXPO_PUBLIC_*` em `apps/mobile/.env`, lidas via `process.env` (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`, `EXPO_PUBLIC_CONTACT_EMAIL`). Só valores públicos: vão embutidos no bundle.
 - **Arquivos de rota finos:** cada arquivo em `src/app/` só lê os parâmetros e renderiza a tela de `src/screens/`, onde fica a lógica.
 - **Proteção por sessão:** o layout raiz usa `Stack.Protected` com a sessão como `guard`: sem token só existe o grupo `(auth)`, com token só existe o `(app)`. Nenhuma tela redireciona à mão; login, logout e 401 só mudam a sessão.
 - **Rede ruim:** TanStack Query com `retry` nas consultas e nas mutações de registro de partida, e atualização otimista na lista de partidas.
@@ -466,7 +466,7 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
   - Decks → T07 Lista de decks → T08 Detalhe do deck
   - **+ Registrar** (botão central destacado) → abre T05 como modal de tela cheia
   - Estatísticas → T10 Estatísticas
-  - Perfil → T11 Perfil → T12 Sobre / T13 Excluir conta
+  - Perfil → T11 Perfil → T12 Sobre / Política de privacidade / T13 Excluir conta
 - **Modais:** T05 Registrar/editar partida, T06 Seletor de arquétipo (bottom sheet), T09 Criar/editar deck.
 
 ### 6.2 Diretrizes visuais
@@ -577,12 +577,13 @@ O app tem 13 telas em duas pilhas: autenticação e área logada com 4 abas e um
 ### T11 · Perfil (aba Perfil)
 
 - **Objetivo:** conta e informações do app.
-- **Layout:** nome e e-mail no topo; lista de opções: Sobre (T12), Política de privacidade (abre o navegador), Sair, Excluir conta (texto vermelho, T13); versão do app no rodapé.
+- **Layout:** nome e e-mail no topo; seletor de tema (Escuro ou Claro); lista de opções: Sobre (T12), Política de privacidade (tela do app), Sair, Excluir conta (texto vermelho, T13); versão do app no rodapé.
+- **Tema:** Escuro é o padrão; não há opção "seguir o sistema". A troca vale na hora, fica salva no aparelho e continua depois de sair da conta.
 - **Ações:** Sair → diálogo de confirmação → T01.
 
 ### T12 · Sobre
 
-- **Layout:** nome e versão do app; parágrafo curto sobre o propósito; aviso: "App de fã não oficial. Não é afiliado, patrocinado nem aprovado por Nintendo, The Pokémon Company, Creatures ou GAME FREAK."; link para o repositório; contato.
+- **Layout:** nome e versão do app; parágrafo curto sobre o propósito; aviso: "App de fã não oficial. Não é afiliado, patrocinado nem aprovado por Nintendo, The Pokémon Company, Creatures ou GAME FREAK."; link para o repositório; contato (só aparece com o e-mail configurado).
 
 ### T13 · Excluir conta
 

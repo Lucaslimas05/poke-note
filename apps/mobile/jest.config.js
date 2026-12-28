@@ -42,7 +42,7 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
   testMatch: ['**/*.test.tsx', '**/*.test.ts'],
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.pnpm|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|lucide-react-native|nativewind|react-native-css|msw|@msw/.*|@mswjs/.*|@open-draft/.*|cookie|headers-polyfill|rettime|tough-cookie|tldts.*|until-async|strict-event-emitter))',
+    'node_modules/(?!(?:.pnpm|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|lucide-react-native|nativewind|react-native-css|msw|@msw/.*|@mswjs/.*|@open-draft/.*|cookie|headers-polyfill|rettime|tough-cookie|tldts.*|until-async|strict-event-emitter|standard-navigation))',
   ],
   clearMocks: true,
 };

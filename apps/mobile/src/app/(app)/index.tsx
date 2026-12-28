@@ -1,1 +1,5 @@
-export { HomeScreen as default } from '@/screens/Home/HomeScreen';
+import { Redirect } from 'expo-router';
+
+export default function AppIndex() {
+  return <Redirect href="/matches" />;
+}

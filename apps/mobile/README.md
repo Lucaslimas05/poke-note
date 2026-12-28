@@ -21,7 +21,7 @@ pnpm dev:app       # só o Metro, com a build já instalada
 | `src/app`        | Rotas do Expo Router                              |
 | `src/screens`    | Uma pasta por tela                                |
 | `src/api`        | Cliente HTTP e hooks do TanStack Query            |
-| `src/store`      | Sessão                                            |
+| `src/store`      | Sessão e tema escolhido                           |
 | `src/components` | Componentes compartilhados                        |
 | `src/constants`  | Paletas dos temas claro e escuro                  |
 | `src/hooks`      | Hooks                                             |

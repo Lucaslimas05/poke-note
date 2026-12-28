@@ -30,6 +30,7 @@
   --color-score: var(--score);
   --color-tab-active: var(--tab-active);
   --color-danger-text: var(--danger-text);
+  --color-on-danger: var(--on-danger);
   --color-result-win: var(--result-win);
   --color-result-win-bg: var(--result-win-bg);
   --color-result-win-text: var(--result-win-text);

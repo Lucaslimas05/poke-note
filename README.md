@@ -12,10 +12,10 @@ Hoje muita gente que se prepara para torneios anota resultados em planilha ou de
 
 Em desenvolvimento, rumo ao MVP.
 
-| Parte | Situação                                                                                                                   |
-| ----- | -------------------------------------------------------------------------------------------------------------------------- |
-| API   | Pronta para o MVP: autenticação, usuário, arquétipos, decks, partidas e estatísticas                                       |
-| App   | Começando: base do projeto, tema e telas de login e cadastro. Faltam as telas de decks, registro de partida e estatísticas |
+| Parte | Situação                                                                                                   |
+| ----- | ---------------------------------------------------------------------------------------------------------- |
+| API   | Pronta para o MVP: autenticação, usuário, arquétipos, decks, partidas e estatísticas                       |
+| App   | Em andamento: login, cadastro, menu e perfil. Faltam as telas de decks, registro de partida e estatísticas |
 
 Próximos passos: terminar as telas do app, publicar a API e abrir um teste fechado na Google Play.
 

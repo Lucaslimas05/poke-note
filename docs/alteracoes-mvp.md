@@ -37,7 +37,7 @@ O que já foi feito destas duas alterações (app em Expo com development build,
 
 **Era:** AppTabs e stacks internas do React Navigation, configurados em código.
 
-**Passa a ser:** abas e modais como rotas do Expo Router dentro do grupo `(app)`. O grupo `(auth)` e a proteção por sessão já existem; em `(app)` há só uma tela inicial provisória (`(app)/index.tsx`), que sai quando as abas entrarem.
+**Passa a ser:** abas e modais como rotas do Expo Router dentro do grupo `(app)`. O grupo `(auth)`, a proteção por sessão, as abas e as telas do Perfil (menos a exclusão de conta) já existem. Partidas, Decks, Estatísticas e o registro de partida têm rota, com telas provisórias.
 
 **Regras:**
 
@@ -59,8 +59,10 @@ O que já foi feito destas duas alterações (app em Expo com development build,
      │  ├─ decks/[id]/index.tsx     T08
      │  ├─ new-match/index.tsx      aba falsa do botão central: só abre o modal de registro
      │  ├─ stats/index.tsx          T10
+     │  ├─ profile/_layout.tsx      Stack da aba
      │  ├─ profile/index.tsx        T11
      │  ├─ profile/about/index.tsx  T12
+     │  ├─ profile/privacy-policy/index.tsx  política de privacidade
      │  └─ profile/delete-account/index.tsx  T13
      ├─ match/new/index.tsx         T05 nova partida (modal de tela cheia)
      ├─ match/[id]/edit/index.tsx   T05 edição ou continuação
@@ -68,6 +70,8 @@ O que já foi feito destas duas alterações (app em Expo com development build,
      └─ deck/[id]/edit/index.tsx    T09 edição
   ```
 
+- **Aba com mais de uma tela:** precisa de um `_layout.tsx` com Stack na pasta (como `profile`); sem ele, cada tela vira um item da barra. Vale para `matches` e `decks` quando os detalhes entrarem.
+- **Entrada:** `(app)/index.tsx` só redireciona `/` para `/matches`.
 - **Botão central:** a aba `new-match` não tem tela; o `tabPress` dela é cancelado e faz `router.push('/match/new')`.
 - **Filtros pela URL:** navegação filtrada (T03 por deck e arquétipo, T10 por deck) passa os filtros como search params (`/matches?deckId=...&archetypeId=...`), lidos com `useLocalSearchParams` e validados com Zod antes de ir para a query.
 - **T06 (seletor de arquétipo) não é rota:** continua componente de bottom sheet, porque devolve um valor para a tela que o abriu (T05 ou T09), e passar retorno entre rotas é frágil.

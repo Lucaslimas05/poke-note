@@ -4,8 +4,17 @@ import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
 const variants = {
-  primary: { box: 'bg-primary active:bg-primary-pressed', text: 'on-primary' },
-  secondary: { box: 'border border-border active:bg-surface', text: 'primary' },
+  primary: {
+    box: 'bg-primary active:bg-primary-pressed',
+    text: 'on-primary',
+    spinner: 'on-primary',
+  },
+  secondary: {
+    box: 'border border-border active:bg-surface',
+    text: 'primary',
+    spinner: 'text-primary',
+  },
+  danger: { box: 'bg-result-loss active:opacity-80', text: 'on-danger', spinner: 'on-danger' },
 } as const;
 
 type ButtonProps = {
@@ -25,7 +34,7 @@ export function Button({
   loadingLabel = label,
 }: ButtonProps) {
   const theme = useTheme();
-  const { box, text } = variants[variant];
+  const { box, text, spinner } = variants[variant];
 
   return (
     <Pressable
@@ -35,12 +44,7 @@ export function Button({
       disabled={loading}
       onPress={onPress}
     >
-      {loading && (
-        <ActivityIndicator
-          size="small"
-          color={variant === 'primary' ? theme['on-primary'] : theme['text-primary']}
-        />
-      )}
+      {loading && <ActivityIndicator size="small" color={theme[spinner]} />}
       <ThemedText variant="button" color={text}>
         {loading ? loadingLabel : label}
       </ThemedText>

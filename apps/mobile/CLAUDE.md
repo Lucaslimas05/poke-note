@@ -15,7 +15,7 @@
 - Matchers da própria biblioteca (`toBeOnTheScreen`, `toBeDisabled`, `toBeBusy`...), sem `@testing-library/jest-native`.
 - Testes de integração das telas (`LoginScreen.test.tsx` ao lado da tela) usam a API falsa do MSW, nunca mock de `fetch` ou dos hooks de `src/api/`. A estrutura fica em `src/test/`: `server.ts` (servidor do MSW, ligado em `setup.ts` para todos os testes), `handlers.ts` (caminho feliz de cada rota), `mocks/<tela>.ts` (dados e respostas de erro de cada tela, usados com `server.use(...)`) e `render.tsx` (`renderWithProviders`, com QueryClient novo por teste e safe area). Requisição sem handler falha o teste.
 - O `jest.config.js` liga `EXPO_PUBLIC_USE_RN_FETCH` para o Expo não trocar o `fetch` do Node, que é o que o MSW intercepta. O MSW 3 só vem em ESM: ele e as dependências dele estão no `transformIgnorePatterns`.
-- O roteador é mockado no próprio teste (`jest.mock('expo-router', ...)`), conferindo para onde a tela navega.
+- O roteador é mockado no próprio teste (`jest.mock('expo-router', ...)`), conferindo para onde a tela navega. A navegação de verdade (abas, pilhas, modais) é testada em `src/test/navigation/`, com `renderRouter`.
 - Guia da biblioteca para agentes: `node_modules/@testing-library/react-native/docs/guides/llm-guidelines.md`.
 
 ## Tema e estilos
@@ -33,6 +33,9 @@
 - Arquivo em `src/app/` só exporta a tela de `src/screens/<Nome>/<Nome>Screen.tsx`; a lógica fica na tela.
 - Sessão em `src/store/session.ts`, única dona do token. O `_layout.tsx` raiz escolhe o grupo `(auth)` ou `(app)` por ela: para entrar ou sair, mudar a sessão (`signIn`/`signOut`), nunca navegar à mão.
 - Toda chamada passa por `apiRequest` (`src/api/client.ts`), que envia o token, grava o renovado, encerra a sessão no 401 e lança `ApiError`. As telas usam os hooks do TanStack Query em `src/api/`, nunca `fetch`.
+- Telas da área logada usam `<ScrollScreen>`; listas de opções, `<Section>` com `<ListRow>`; ação destrutiva pede `<ConfirmDialog>`.
+- Tema escolhido em `src/store/theme.ts`, salvo no aparelho. Os componentes leem o tema ativo por `useTheme()`, nunca do armazenamento.
+- Rota nova: rodar `npx expo customize tsconfig.json` (ou `expo start`) para atualizar os tipos de rota antes do `typecheck`.
 - Formulários: React Hook Form com `zodResolver` e o schema de `@pokenote/contracts`, campos com `<FormTextField>` e tela com `<FormScreen>`.
 - Variável nova: `src/constants/env.ts` e `.env.example`. `EXPO_PUBLIC_*` é pública, nunca segredo.
 - Ícones: `lucide-react-native`, com a cor vinda do `useTheme()`.

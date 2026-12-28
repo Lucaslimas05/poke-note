@@ -10,22 +10,19 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useLayoutEffect } from 'react';
-import { Appearance, Platform } from 'react-native';
 
 import { queryClient } from '@/api/queryClient';
 import { AppThemeProvider } from '@/global/theme/AppThemeProvider';
 import { restoreSession, useSessionStatus } from '@/store/session';
+import { applySavedTheme } from '@/store/theme';
 
 SplashScreen.preventAutoHideAsync();
 restoreSession();
 
 export default function RootLayout() {
-  // O tema escuro é o padrão do app, seja qual for o do aparelho. Fica na montagem, e não solto no
-  // módulo, porque o Android volta ao tema do sistema quando recria a Activity (sair com "voltar"
-  // e reabrir) sem recarregar o JS. Na web não dá para forçar: ela segue o navegador.
-  useLayoutEffect(() => {
-    if (Platform.OS !== 'web') Appearance.setColorScheme('dark');
-  }, []);
+  // Fica na montagem, e não solto no módulo, porque o Android volta ao tema do sistema quando
+  // recria a Activity (sair com "voltar" e reabrir) sem recarregar o JS.
+  useLayoutEffect(applySavedTheme, []);
 
   const [fontsLoaded, fontsError] = useFonts({
     Inter_400Regular,
