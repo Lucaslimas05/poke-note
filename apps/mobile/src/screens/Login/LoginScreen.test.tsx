@@ -37,7 +37,7 @@ describe('LoginScreen', () => {
     expect(body).toEqual(loginCredentials);
   });
 
-  it('com campos inválidos mostra os erros e não chama a API', async () => {
+  it('com e-mail inválido mostra o erro e não chama a API', async () => {
     const onRequest = jest.fn();
     server.events.on('request:start', onRequest);
     const user = userEvent.setup();
@@ -47,9 +47,24 @@ describe('LoginScreen', () => {
     await user.press(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText('E-mail inválido')).toBeOnTheScreen();
-    expect(screen.getByText('Mínimo de 8 caracteres')).toBeOnTheScreen();
     expect(onRequest).not.toHaveBeenCalled();
     expect(getToken()).toBeNull();
+  });
+
+  it('não valida a senha: uma senha curta vai para a API', async () => {
+    let body: unknown;
+    server.use(
+      http.post(apiUrl('/auth/login'), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(makeAuthResponse());
+      }),
+    );
+    await renderWithProviders(<LoginScreen />);
+
+    await fillAndSubmit(loginCredentials.email, '123');
+
+    await waitFor(() => expect(getToken()).toBe(FAKE_TOKEN));
+    expect(body).toEqual({ email: loginCredentials.email, password: '123' });
   });
 
   it('com credenciais erradas mostra o erro da API e não entra', async () => {

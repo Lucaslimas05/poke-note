@@ -17,8 +17,8 @@ export const RegisterInput = z.object({
 });
 export type RegisterInput = z.infer<typeof RegisterInput>;
 
-/** POST /auth/login */
-export const LoginInput = RegisterInput.pick({ email: true, password: true });
+/** POST /auth/login. A senha não é validada: as regras dela valem só no cadastro. */
+export const LoginInput = z.object({ email: Email, password: z.string() });
 export type LoginInput = z.infer<typeof LoginInput>;
 
 /** Usuário como a API expõe (sem hash nem tokenVersion). GET /me devolve este formato. */

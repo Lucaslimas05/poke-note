@@ -182,7 +182,7 @@ Cria a conta e já devolve a sessão.
 
 **Erros:** `400 VALIDATION_ERROR` · `401 INVALID_CREDENTIALS`
 
-A mensagem é a mesma para e-mail inexistente e senha errada (`"E-mail ou senha inválidos"`); não tente distinguir os dois no app.
+A mensagem é a mesma para e-mail inexistente e senha errada (`"E-mail ou senha inválidos"`); não tente distinguir os dois no app. O tamanho da senha não é validado aqui, só no cadastro: senha curta ou vazia também recebe `401`.
 
 ---
 

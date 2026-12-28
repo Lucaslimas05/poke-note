@@ -104,7 +104,7 @@ O MVP tem cinco módulos: conta, arquétipos, decks, partidas e estatísticas. C
 - **RF03** Sessão persistente: ao abrir o app, se houver token salvo, entra direto e valida com GET /me; se a resposta for 401, vai para o login.
 - **RF04** Logout local: apaga o token do `expo-secure-store` e limpa o cache do TanStack Query.
 - **RF05** Exclusão de conta pelo app, com confirmação digitando "EXCLUIR". Apaga usuário, decks, partidas e jogos.
-- **RN01** E-mail único, salvo em minúsculas. Senha com no mínimo 8 caracteres.
+- **RN01** E-mail único, salvo em minúsculas. Senha com no mínimo 8 caracteres, regra conferida só no cadastro: o login aceita qualquer senha e quem responde se está certa é a API.
 - **RN02** Mensagem de erro de login genérica ("e-mail ou senha inválidos"), sem dizer qual dos dois está errado.
 - **RN03** Token JWT com validade de 7 dias, com sub (id do usuário) e tv (tokenVersion). Toda requisição autenticada busca o usuário e responde 401 se ele não existir ou se tv for diferente de User.tokenVersion. Renovação deslizante: se o token foi emitido há mais de 24 horas, a resposta traz um token novo (mais 7 dias) no header x-renewed-token, e o app substitui o salvo. Quem usa o app pelo menos uma vez por semana nunca precisa logar de novo. Incrementar tokenVersion invalida todos os tokens do usuário na hora.
 
@@ -387,7 +387,10 @@ export const RegisterInput = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(72),
 });
-export const LoginInput = RegisterInput.pick({ email: true, password: true });
+export const LoginInput = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string(), // sem regras: elas valem só no cadastro
+});
 export const AuthResponse = z.object({
   token: z.string(), // JWT de 7 dias
   expiresAt: z.string().datetime(),
