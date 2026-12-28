@@ -31,6 +31,7 @@
 ## Telas, sessão e API
 
 - Arquivo em `src/app/` só exporta a tela de `src/screens/<Nome>/<Nome>Screen.tsx`; a lógica fica na tela. Exceção: tela usada por mais de uma rota recebe por props o que muda entre elas, e a rota as passa (ex.: `PrivacyPolicyScreen`).
+- Componente usado só por uma tela fica em `src/screens/<Nome>/components/`; usado por mais de uma, em `src/components/`. Schema e tipos de formulário só da tela ficam em `src/screens/<Nome>/validations/` (ex.: `registerForm.ts`); o que a API também usa, em `@pokenote/contracts`. Na raiz da pasta da tela ficam só a tela e o teste.
 - Sessão em `src/store/session.ts`, única dona do token. O `_layout.tsx` raiz escolhe o grupo `(auth)` ou `(app)` por ela: para entrar ou sair, mudar a sessão (`signIn`/`signOut`), nunca navegar à mão.
 - Toda chamada passa por `apiRequest` (`src/api/client.ts`), que envia o token, grava o renovado, encerra a sessão no 401 e lança `ApiError`. As telas usam os hooks do TanStack Query em `src/api/`, nunca `fetch`.
 - Telas que não são formulário usam `<ScrollScreen>`; listas de opções, `<Section>` com `<ListRow>`; ação destrutiva pede `<ConfirmDialog>`.

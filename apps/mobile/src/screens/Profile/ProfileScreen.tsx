@@ -11,8 +11,8 @@ import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { APP_VERSION } from '@/constants/app';
 import { signOut } from '@/store/session';
 
-import { ThemeSection } from './ThemeSection';
-import { UserCard } from './UserCard';
+import { ThemeSection } from './components/ThemeSection';
+import { UserCard } from './components/UserCard';
 
 export function ProfileScreen() {
   const router = useRouter();

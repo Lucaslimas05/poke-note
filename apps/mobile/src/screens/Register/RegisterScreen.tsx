@@ -15,8 +15,8 @@ import { LinkPrompt } from '@/components/LinkPrompt/LinkPrompt';
 import { ThemedText } from '@/components/ThemedText/ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
-import { PrivacyConsent } from './PrivacyConsent';
-import { registerFormSchema } from './registerForm';
+import { PrivacyConsent } from './components/PrivacyConsent';
+import { registerFormSchema } from './validations/registerForm';
 
 const isEmailTaken = (error: unknown) => error instanceof ApiError && error.code === 'EMAIL_TAKEN';
 

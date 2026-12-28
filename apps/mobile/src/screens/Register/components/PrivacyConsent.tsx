@@ -5,7 +5,7 @@ import { Pressable } from 'react-native';
 import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { ThemedText } from '@/components/ThemedText/ThemedText';
 
-import type { RegisterForm } from './registerForm';
+import type { RegisterForm } from '../validations/registerForm';
 
 /** Aceite obrigatório da política, com o link que a abre por cima do cadastro. */
 export function PrivacyConsent({ control }: { control: Control<RegisterForm> }) {

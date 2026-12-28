@@ -61,7 +61,7 @@ Um repositório com três pacotes: a API em Node, o app em Expo e um pacote de c
 │     └─ src/
 │        ├─ app/             rotas do Expo Router: uma pasta por rota, com index.tsx
 │        ├─ api/             cliente HTTP, renovação de token, hooks do TanStack Query
-│        ├─ screens/         uma pasta por tela
+│        ├─ screens/         uma pasta por tela, com components/ e validations/ só dela
 │        ├─ components/      componentes reutilizáveis
 │        ├─ constants/       paletas dos temas claro e escuro
 │        ├─ hooks/           hooks compartilhados
