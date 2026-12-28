@@ -41,7 +41,7 @@ export function LoginScreen() {
         <BrandIcon />
         <View className="items-center gap-xs">
           <ThemedText variant="title-1" accessibilityRole="header">
-            pokeNote
+            PokeNote
           </ThemedText>
           <ThemedText color="secondary">Seu diário de partidas e matchups</ThemedText>
         </View>
